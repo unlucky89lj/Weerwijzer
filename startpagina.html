@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mijn startpagina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rustig en persoonlijk, een startpagina die je elke dag opent
+   IDEA: een webmix-tegelbord boven een realistisch berglandschap dat meekleurt met tijd en echt weer
+   PICTURE: het tegelraster met Spotify- en surfcam-blok, achter alpenketens met zon/maan, wolken, nevel, regen of sneeuw
+   COLOUR and TYPE: vier weerpaletten (zonsondergang, vorst, hitte, waarschuwing), donkere glazen panelen; Figtree
+   LAYOUT: kopbalk met tabs en weerkeuze, zoekbalk, raster; widgets beslaan 2x2 tegels */
+:root{color-scheme:dark;--s1:#5b3f86;--s2:#c8707a;--m1:#7a5a8e;--m2:#553f72;--m3:#33274d;--acc:#ff6a2b;--ink:#f4f1f8;--soft:#cfc6dc;--panel:rgba(30,22,48,.62);--line:rgba(255,255,255,.16)}
+body.frost{--s1:#3c4856;--s2:#9aa8b6;--m1:#8796a6;--m2:#5d6b7b;--m3:#3a4552;--panel:rgba(28,36,46,.62);--soft:#c9d3dd}
+body.heat{--s1:#2c5b8e;--s2:#7fb0dc;--m1:#6f8fae;--m2:#4c6d8f;--m3:#2f4a68;--panel:rgba(22,44,70,.6);--soft:#d3e2f0}
+body.warn{--s1:#151a24;--s2:#3a404c;--m1:#3e4552;--m2:#2b313c;--m3:#1b1f27;--panel:rgba(20,24,32,.72);--soft:#c3c8d0}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;min-height:100vh;background:var(--m3)}
+/* realistisch berglandschap: lucht, sterren, zon/maan, wolken, bergketens, neerslag */
+.scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#0b1020;pointer-events:none}
+.scene>*{position:absolute;inset:0;width:100%;height:100%}
+.scene .sky{transition:background 3s}
+.scene #stars{transition:opacity 3s}
+.scene .clouds{inset:0 auto auto 0;width:200%;height:80%;will-change:transform;animation:drift 480s ease-in-out infinite alternate;-webkit-mask-image:linear-gradient(#000 0,#000 30%,transparent 92%);mask-image:linear-gradient(#000 0,#000 30%,transparent 92%);transition:opacity 3s}
+.scene .clouds.hi{height:62%;animation-duration:820s;animation-direction:alternate-reverse}
+.scene .clouds svg{width:50%;height:50%;display:block;transform:scale(2);transform-origin:0 0}
+@keyframes drift{to{transform:translateX(-50%)}}
+.scene .flash{background:#dfe8ff;opacity:0;mix-blend-mode:screen}
+.scene .flash.on{animation:flash .8s ease-out}
+@keyframes flash{0%{opacity:0}6%{opacity:.6}14%{opacity:.08}22%{opacity:.45}100%{opacity:0}}
+.scene .grain{opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.scene .vig{background:radial-gradient(ellipse 120% 90% at 50% 35%,transparent 55%,rgba(0,0,0,.42))}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(4vw,14px);background:var(--panel);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.logo{font-weight:800;font-size:20px;margin-right:6px;white-space:nowrap}.logo span{color:var(--acc)}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex:1 1 280px;scrollbar-width:thin}
+.tab{flex:none;border:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 16px;border-radius:999px;font:600 15px Figtree,sans-serif;cursor:pointer;min-height:40px}
+.tab[aria-selected=true]{background:#fff;color:#1a1424;border-color:#fff}
+.wx{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:12px;padding:2px 4px 2px 8px}
+.wx svg{width:30px;height:30px;flex:none}
+.wx select{background:transparent;color:var(--ink);border:0;font:600 15px Figtree,sans-serif;min-height:40px;cursor:pointer}
+.wx option{color:#111}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font:600 15px Figtree,sans-serif;cursor:pointer;background:rgba(255,255,255,.14);color:var(--ink)}
+.btn.primary{background:var(--acc);color:#fff}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,14px) 80px}
+.searchrow{display:flex;gap:8px;max-width:640px;margin:0 auto 26px;flex-wrap:wrap}
+.searchrow input{flex:1 1 240px;font:16px Figtree,sans-serif;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:48px;backdrop-filter:blur(10px)}
+.searchrow input::placeholder{color:var(--soft)}
+a.btn{display:flex;align-items:center;text-decoration:none;white-space:nowrap}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.1;margin:4px 0 4px;text-align:center;text-wrap:balance;text-shadow:0 2px 12px rgba(0,0,0,.3)}
+.clock{font-size:clamp(56px,7vw,88px);font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-shadow:0 4px 24px rgba(0,0,0,.3)}
+.sub{text-align:center;color:var(--soft);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));grid-auto-flow:dense;gap:12px;padding:16px;background:var(--panel);backdrop-filter:blur(12px);border-radius:20px;border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.tile{position:relative;aspect-ratio:1;border-radius:14px;color:#fff;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;text-align:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.14),0 3px 8px rgba(0,0,0,.2);transition:transform .15s}
+a.tile:hover{transform:translateY(-3px)}
+.tile b{font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1}
+.tile small{font-size:13px;font-weight:600;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tile.light{color:#10202f}
+.tile.add{background:transparent;border:2px dashed var(--line);color:var(--soft);box-shadow:none;cursor:pointer;font:600 14px Figtree,sans-serif}
+.tile.add b{font-size:34px}
+.edit .tile:not(.add){cursor:grab;animation:wob .3s ease-in-out infinite alternate}
+@keyframes wob{from{rotate:-.6deg}to{rotate:.6deg}}
+.tile .x,.tile .pen{display:none;position:absolute;top:-8px;width:32px;height:32px;border-radius:50%;border:2px solid #fff;font:800 15px Figtree,sans-serif;cursor:pointer;color:#fff;align-items:center;justify-content:center;padding:0;z-index:2}
+.tile .x{right:-8px;background:#d62828}.tile .pen{left:-8px;background:#10202f}
+.edit .tile .x,.edit .tile .pen{display:flex}
+.tile.drag{opacity:.35}
+/* weerbalk */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px;align-items:center;margin:0 calc(50% - min(820px,50vw - max(2vw,14px))) 20px}
+.ttl{text-align:center}
+.ttl .sub{margin:0}
+.wslot{display:grid;gap:12px;align-content:start}
+.wslot:empty{display:none}
+@media(min-width:1321px){#wL{grid-area:1/1}.ttl{grid-area:1/2}#wR{grid-area:1/3}}
+#wmsg:not(:empty){margin-top:10px;font-size:12px;color:var(--soft)}
+#wmsg a{color:var(--ink)}
+@media(max-width:1320px){.hero{grid-template-columns:repeat(2,minmax(0,1fr))}.ttl{grid-column:1/-1;order:-1}}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.wc{background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px;align-content:start}
+.wc .top2{display:flex;align-items:center;gap:10px}
+.wc .top2 svg{width:36px;height:36px;flex:none}
+.wc .big{font-size:30px;font-weight:800;line-height:1;white-space:nowrap}
+.wc .desc{flex:1;line-height:1.25}
+.wc .desc a{color:var(--ink);text-decoration:none;font-weight:800;font-size:15px}
+.wc .desc a:hover{text-decoration:underline}
+.wc .desc span{display:block;color:var(--soft);font-size:13px}
+.wc .src{font-size:11px;color:var(--soft);align-self:flex-start;white-space:nowrap}
+.wc .stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.wc .st{background:rgba(0,0,0,.22);border-radius:8px;padding:5px 6px;text-align:center}
+.wc .st b{display:block;font-size:13px;white-space:nowrap}
+.wc .st span{display:block;font-size:11px;color:var(--soft);line-height:1.2}
+.wc .st.hi{background:var(--acc)}.wc .st.hi span{color:#fff}
+.wc ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px;font-size:13px;font-weight:600}
+.wc li{display:flex;gap:6px;align-items:flex-start;line-height:1.3}
+.wc li svg{width:15px;height:15px;flex:none;margin-top:1px;stroke:var(--ink);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.wc .score{display:inline-block;background:#f5c518;color:#2a2000;border-radius:6px;padding:0 5px;font-weight:800}
+.wc .alert{background:#fff4d6;color:#7a4b00;border-radius:8px;padding:4px 10px;font-size:13px}
+.wc .alert b{font-weight:800}
+.wc .alert span{font-size:11px;opacity:.85}
+.wc .alert.red{background:#ffe1d6;color:#8a2400}
+.wmsg{grid-column:1/-1;text-align:center;font-size:13px;color:var(--soft);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.wmsg a{color:var(--ink)}
+.wc .kern{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--soft)}
+.wc .kern b{color:var(--ink)}
+.wc .kern .hot b{color:var(--acc)}
+.wc .hrs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(38px,1fr);gap:2px;overflow-x:auto;scrollbar-width:thin;background:rgba(0,0,0,.2);border-radius:10px;padding:6px 4px}
+.wc .hr{display:grid;justify-items:center;gap:1px;font-size:11px;color:var(--soft);line-height:1.2}
+.wc .hr svg{width:20px;height:20px}
+.wc .hr b{font-size:13px;color:var(--ink)}
+.wc .hr i{font-style:normal;color:#8cc8ff;font-weight:700;min-height:1.2em}
+.wc details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--soft);width:max-content;padding:2px 0}
+.wc details summary:hover{color:var(--ink)}
+.wc .more{display:grid;gap:8px;margin-top:6px}
+@media(max-width:460px){.wc .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.wc ul{grid-template-columns:1fr}}
+/* Spotify-blok: past zich aan aan zijn eigen grootte (container queries) */
+.grid{grid-auto-rows:var(--cell,110px)}
+.grid>.tile{aspect-ratio:auto}
+.tile.sp{background:#000;padding:0;align-items:stretch;justify-content:stretch;text-align:start;container-type:size;overflow:hidden;font-family:Figtree,sans-serif}
+.spi{display:flex;flex-direction:column;gap:8px;height:100%;padding:10px;background:linear-gradient(#5a1414 0,#2a0f0f 90px,#121212 200px)}
+.sp .top{display:flex;align-items:center;gap:8px}
+.sp .logo-s{width:30px;height:30px;flex:none}
+.sp .nm{font-weight:800;font-size:16px;white-space:nowrap}
+.sp .srch{flex:1;display:flex;align-items:center;gap:6px;background:#1f1f1f;border-radius:999px;padding:0 4px 0 12px;min-height:38px;border:1px solid #2a2a2a}
+.sp .srch:focus-within{border-color:#fff}
+.sp .srch svg{width:16px;height:16px;flex:none;fill:#b3b3b3}
+.sp .srch input{flex:1;background:transparent;border:0;color:#fff;font:14px Figtree,sans-serif;min-height:34px;outline:0}
+.sp .srch input::placeholder{color:#b3b3b3}
+.sp .srch a{color:#000;background:#1ed760;border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px;text-decoration:none}
+.sp .open{margin-left:auto;color:#fff;text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap;opacity:.8}
+.sp .open:hover{opacity:1}
+.sp .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none}
+.sp .chips button{flex:none;border:0;border-radius:999px;padding:6px 13px;background:rgba(255,255,255,.1);color:#fff;font:600 13px Figtree,sans-serif;cursor:pointer;min-height:32px}
+.sp .chips button[aria-pressed=true]{background:#fff;color:#000}
+.sp ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:6px;overflow-y:auto;flex:1;align-content:start;scrollbar-width:thin;scrollbar-color:#444 transparent}
+.sp li>a,.sp li>span{display:flex;align-items:center;gap:10px;height:48px;border-radius:6px;overflow:hidden;color:#fff;text-decoration:none;font-size:14px;font-weight:700;background:rgba(255,255,255,.08);transition:background .15s}
+.sp li>a:hover{background:rgba(255,255,255,.18)}
+.sp .cv{width:48px;height:48px;flex:none;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.sp .cv.rnd{border-radius:50%;width:40px;height:40px;margin-left:4px}
+.sp .tt{flex:1;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-right:8px}
+.sp .tt em{display:block;font-style:normal;font-weight:400;font-size:12px;color:#b3b3b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp .bar{display:flex;align-items:center;gap:10px;background:#181818;border-radius:8px;padding:8px;flex:none;margin:0 -2px -2px}
+.sp .bar .cv{width:44px;height:44px;border-radius:4px}
+.sp .bar .tt{font-size:14px}
+.sp .bar .lbl{font-size:11px;color:#1ed760;font-weight:700;display:block}
+.sp .play{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;transition:transform .15s}
+.sp .play:hover{transform:scale(1.06)}
+.sp .play svg{width:16px;height:16px;fill:#000;margin-left:2px}
+.sp .none{color:#b3b3b3;font-size:13px;padding:8px}
+/* sleephoekje om het blok groter/kleiner te maken */
+.rs{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;z-index:3;touch-action:none;display:grid;place-items:end;padding:5px;opacity:.55}
+.rs:hover,.resizing .rs{opacity:1}
+.rs::after{content:"";width:12px;height:12px;background:linear-gradient(135deg,transparent 45%,#fff 45% 55%,transparent 55% 70%,#fff 70% 80%,transparent 80%)}
+.tile.resizing{outline:2px dashed #1ed760;outline-offset:3px;animation:none}
+.sizetag{position:absolute;left:50%;top:50%;translate:-50% -50%;background:#1ed760;color:#000;font-weight:800;padding:4px 10px;border-radius:999px;font-size:14px;z-index:4;display:none}
+.resizing .sizetag{display:block}
+/* kleine maten */
+@container (max-width:259px){.sp .srch,.sp .bar .lbl{display:none}}
+@container (max-height:299px),(max-width:229px){.sp .chips{display:none}}
+@container (max-height:219px){.sp ul{display:none}.spi{justify-content:space-between}}
+@container (min-width:340px){.sp ul{grid-template-columns:1fr 1fr}}
+@container (max-width:199px){.sp .open,.sp .bar .cv,.sp .bar .lbl{display:none}.sp .bar{padding:6px;gap:6px}.sp .bar .tt{font-size:12px}.sp .play{width:34px;height:34px}}
+@container (max-height:130px){.sp .top .nm{font-size:13px}.sp .logo-s{width:24px;height:24px}.spi{padding:8px;gap:4px}.sp .bar{background:transparent;padding:0;margin:0}}
+/* surfcam-blok */
+.tile.cam{background:#0b1016;padding:0;flex-direction:column;align-items:stretch;justify-content:stretch;gap:0;text-align:start;container-type:size;overflow:hidden}
+.cam b{font-size:13px;line-height:1.2}
+.cam .camimg{position:relative;flex:1;min-height:0;display:block;overflow:hidden;background:#0b1016;color:#fff;text-decoration:none}
+.cam .camimg img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.cam a.camimg:hover img{transform:scale(1.03)}
+.cam .badge,.cam .camt,.cam .camplay{position:absolute;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}
+.cam .badge{left:8px;bottom:8px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center;gap:6px}
+.cam .badge i{width:7px;height:7px;border-radius:50%;background:#ff3b30;animation:pulse 1.6s infinite}
+.cam .camt{right:8px;top:8px}
+.cam .camt:empty{display:none}
+.cam .camplay{right:8px;bottom:8px;opacity:0;transition:opacity .2s}
+.cam a.camimg:hover .camplay,.cam a.camimg:focus-visible .camplay{opacity:1}
+.cam .camerr{display:none;position:absolute;inset:0;place-items:center;color:#b8c2cc;font-size:13px;text-align:center;padding:10px}
+.cam .camimg.err .camerr{display:grid}.cam .camimg.err img{visibility:hidden}
+.cam .surf{flex:none;padding:8px 10px 10px;display:grid;gap:6px;background:linear-gradient(#111d28,#0b1219);font-size:13px}
+.cam .sline{display:flex;align-items:center;gap:8px;line-height:1.2;white-space:nowrap}
+.cam .sline>b{flex:none}
+.cam .sline>span:last-child{color:#a9b8c6;overflow:hidden;text-overflow:ellipsis}
+.cam .sscore{flex:none;border-radius:6px;padding:1px 7px;font-weight:800;color:#06231a;background:#3ddc97}
+.cam .sscore.mid{background:#f5c518;color:#2a2000}.cam .sscore.low{background:#ff8a65;color:#3a1000}
+.cam .sstats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.cam .sstats div{background:rgba(255,255,255,.07);border-radius:7px;padding:4px 5px;text-align:center}
+.cam .sstats b{display:block;white-space:nowrap}
+.cam .sstats span{display:block;font-size:10.5px;color:#a9b8c6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes pulse{50%{opacity:.3}}
+@container (max-width:439px){.cam .sstats{grid-template-columns:repeat(3,minmax(0,1fr))}.cam .sstats>:nth-child(n+4){display:none}}
+@container (max-width:259px){.cam .sline>span:last-child{display:none}.cam .camt{display:none}}
+@container (max-height:279px){.cam .sstats{display:none}}
+@container (max-height:150px){.cam .surf{display:none}}
+/* F1-blok */
+.tile.f1{background:#15151e;padding:0;flex-direction:column;align-items:stretch;justify-content:stretch;gap:0;text-align:start;container-type:size;overflow:hidden}
+.f1 b{font-size:13px;line-height:1.2}
+.f1 .f1top{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 10px;background:linear-gradient(90deg,#e10600,#9b0400 45%,#15151e);flex:none}
+.f1 .f1logo{font-weight:800;font-style:italic;font-size:17px;letter-spacing:-.04em;background:#fff;color:#e10600;border-radius:5px;padding:0 6px;line-height:1.35}
+.f1 .f1t{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.f1 .f1dot{width:8px;height:8px;border-radius:50%;background:#fff;animation:pulse 1.4s infinite;flex:none}
+.f1 .f1btns{display:flex;gap:4px;flex:none}
+.f1 .f1btns>*{border:0;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font:700 12px Figtree,sans-serif;padding:5px 11px;min-height:30px;cursor:pointer;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center}
+.f1 .f1btns>*:hover{background:rgba(0,0,0,.7)}
+.tile.f1.live{box-shadow:0 0 0 2px #e10600,0 3px 8px rgba(0,0,0,.2)}
+.f1 .f1body{flex:1;min-height:0;position:relative}
+.f1 .f1body{overflow:hidden}
+.f1 .f1body iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#0b0b10;transform-origin:0 0}
+.f1 .f1x{display:none!important}
+/* groot scherm */
+body.f1open{overflow:hidden}
+body.f1open .grid{backdrop-filter:none}
+.tile.f1.big{position:fixed;inset:0;z-index:50;border-radius:0;box-shadow:none;animation:none;transform:none}
+.tile.f1.big .f1x{display:inline-flex!important;background:#fff;color:#15151e}
+.tile.f1.big [data-f1big],.tile.f1.big [data-f1v],.tile.f1.big .rs,.tile.f1.big .x{display:none!important}
+.f1 .f1body.info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:10px;cursor:zoom-in;overflow:hidden}
+.edit .f1 .f1body.info{cursor:inherit}
+.f1 .f1next{display:grid;gap:1px;background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px;border-left:3px solid #e10600}
+.f1 .f1next span{font-size:11px;color:#a8a8b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f1 .f1next b{font-size:18px}
+.f1 .f1next em{font-style:normal;font-weight:700;color:#ff5a4f;font-size:13px}
+.f1 .f1l{display:grid;gap:8px;align-content:start;min-height:0}
+.f1 ul,.f1 ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:12px}
+.f1 .f1ses li{display:flex;justify-content:space-between;gap:6px;padding:2px 4px;border-radius:5px;color:#d8d8e4}
+.f1 .f1ses li.done{color:#6c6c7c;text-decoration:line-through}
+.f1 .f1ses li.nx{background:rgba(225,6,0,.25);color:#fff;font-weight:700}
+.f1 .f1r{min-height:0;overflow:hidden}
+.f1 .f1h{font-size:11px;color:#a8a8b8;margin-bottom:4px}
+.f1 .f1st li{display:flex;align-items:center;gap:6px;padding:2px 0;white-space:nowrap}
+.f1 .f1st i{font-style:normal;width:16px;text-align:right;color:#a8a8b8;font-weight:700}
+.f1 .f1st .tm{width:3px;height:13px;border-radius:2px;flex:none}
+.f1 .f1st .nm{flex:1;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.f1 .f1st b{font-size:12px}
+.f1 .f1none{margin:0;color:#a8a8b8;font-size:13px;grid-column:1/-1}
+@container (max-width:419px){.f1 .f1body.info{grid-template-columns:1fr}.f1 .f1r{display:none}}
+@container (max-width:379px){.f1 .f1btns a{display:none}}
+@container (max-width:259px){.f1 .f1t{display:none}.f1 .f1btns{margin-left:auto}.f1 .f1ses{display:none}}
+@container (max-height:260px){.f1 .f1ses{display:none}}
+@container (max-height:150px){.f1 .f1body.info{padding:6px}.f1 .f1next{padding:4px 8px}.f1 .f1next b{font-size:14px}}
+.empty{grid-column:1/-1;text-align:center;color:var(--soft);padding:30px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.note{text-align:center;color:var(--soft);font-size:14px;margin-top:14px;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+dialog{border:0;border-radius:18px;padding:0;background:#1d1a26;color:#f4f1f8;width:min(460px,92vw);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(5,8,14,.6)}
+dialog form{padding:22px;display:grid;gap:12px}
+dialog h2{margin:0;font-size:22px}
+label{display:grid;gap:4px;font-weight:600;font-size:14px}
+dialog input,dialog textarea{font:16px Figtree,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#2a2635;color:#fff;min-height:44px;width:100%}
+dialog textarea{min-height:160px;font-size:14px}
+.hint{font-size:13px;color:#b9b2c6;margin:0}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:34px;height:34px;border-radius:9px;border:3px solid transparent;cursor:pointer}
+.sw button[aria-pressed=true]{border-color:#fff}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.preview{display:flex;justify-content:center}.preview .tile{width:96px}
+.msg{font-size:14px;color:var(--acc);min-height:1em}
+.pl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pl:empty{display:none}
+.pl li{display:flex;align-items:center;gap:8px;background:#2a2635;border-radius:10px;padding:4px 4px 4px 12px}
+.pl li>span{flex:1;line-height:1.25}
+.pl small{display:block;color:#b9b2c6;font-size:12px;font-weight:400}
+.pl li>small{display:inline;padding:0 6px}
+.pl .btn{min-height:38px;padding:6px 12px}
+.pl .plr{width:100%;text-align:left;background:transparent}
+.pl li:has(.plr){padding:0}
+.plsearch{display:flex;gap:8px}
+.plsearch input{flex:1}
+@media(prefers-reduced-motion:reduce){.edit .tile{animation:none}.tile{transition:none}.scene .clouds,.cam .badge i{animation:none}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;padding:12px}.tile small{font-size:12px}}
+</style>
+</head>
+<body class="sunset">
+<div class="scene" id="scene" aria-hidden="true">
+  <div class="sky" id="sky"></div>
+  <canvas id="stars"></canvas>
+  <svg id="sunsvg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice"></svg>
+  <div class="clouds hi" id="cloudsHi"></div>
+  <div class="clouds" id="cloudsLo"></div>
+  <svg id="mtn" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice"></svg>
+  <canvas id="precip"></canvas>
+  <div class="flash" id="flash"></div>
+  <div class="grain"></div><div class="vig"></div>
+</div>
+
+<header>
+  <div class="logo">mijn<span>start</span></div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Pagina's"></nav>
+  <div class="wx"><span id="wxIcon"></span><select id="theme" aria-label="Weer-thema">
+    <option value="auto">Automatisch (echt weer)</option><option value="sunny">Zonnig</option><option value="sunset">Zonsondergang</option><option value="cloudy">Bewolkt</option><option value="rain">Regen</option><option value="storm">Onweer</option><option value="snow">Sneeuw</option><option value="night">Nacht</option></select></div>
+  <button class="btn" id="editBtn" type="button">Bewerken</button>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wslot" id="wL"></div>
+    <div class="ttl"><div class="clock" id="clock">--:--</div><h1 id="greet">Welkom</h1><p class="sub"><span id="date"></span> · <span id="title">Mijn pagina</span></p><div id="wmsg" aria-live="polite"></div></div>
+    <div class="wslot" id="wR"></div>
+  </div>
+  <div class="searchrow">
+    <input id="q" type="search" placeholder="Zoek in je tegels of op Google… (sneltoets /)" autocomplete="off" aria-label="Zoeken">
+    <a class="btn primary" id="gLink" href="https://www.google.com" target="_blank" rel="noopener">Google</a>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="tools" id="editTools" hidden>
+    <button class="btn" id="addSp" type="button">+ Spotify-blok</button>
+    <button class="btn" id="addCam" type="button">+ Surfcam-blok</button>
+    <button class="btn" id="addF1" type="button">+ F1-blok</button>
+    <button class="btn" id="wxPlaces" type="button">Weerplaatsen</button>
+    <button class="btn" id="addTab" type="button">+ Nieuwe pagina</button>
+    <button class="btn" id="renTab" type="button">Pagina hernoemen</button>
+    <button class="btn" id="delTab" type="button">Pagina verwijderen</button>
+    <button class="btn" id="backup" type="button">Back-up / overzetten</button>
+    <button class="btn" id="reset" type="button">Standaard herstellen</button>
+  </div>
+  <p class="note" id="note"></p>
+</main>
+
+<dialog id="tileDlg"><form id="tileForm">
+  <h2 id="tileH">Tegel toevoegen</h2>
+  <div class="preview" id="prev"></div>
+  <label>Naam<input id="fName" required maxlength="30" placeholder="bijv. Gmail"></label>
+  <label>Link (adres)<input id="fUrl" required placeholder="bijv. mail.google.com"></label>
+  <label>Letters op de tegel (max 4)<input id="fTag" maxlength="4" placeholder="automatisch"></label>
+  <div><div style="font-weight:600;font-size:14px;margin-bottom:6px">Kleur</div><div class="sw" id="sw"></div></div>
+  <div class="row"><button class="btn" type="button" id="tileCancel">Annuleren</button><button class="btn primary" type="submit">Opslaan</button></div>
+</form></dialog>
+
+<dialog id="spDlg"><form id="spForm">
+  <h2>Spotify-blok bewerken</h2>
+  <label>Verder luisteren: titel<input id="nwName" maxlength="60" placeholder="bijv. Mysterious Death of: Rey Rivera"></label>
+  <label>Van (podcast, artiest of boek)<input id="nwSub" maxlength="60" placeholder="bijv. Crime Junkie"></label>
+  <label>Link (mag leeg)<input id="nwUrl" placeholder="https://open.spotify.com/…"></label>
+  <p class="hint">Snelkoppelingen, één per regel: <b>naam | soort | link</b>. Soort is Playlist, Album, Nummer, Artiest, Podcast, Aflevering of Luisterboek. Een link kopieer je in Spotify via ••• → Delen → Link kopiëren. Laat je de link leeg, dan zoekt hij op de naam. Groter of kleiner maken: sleep het hoekje rechtsonder.</p>
+  <textarea id="spTxt" aria-label="Spotify-snelkoppelingen"></textarea>
+  <div class="row"><button class="btn" type="button" id="spCancel">Annuleren</button><button class="btn primary" type="submit">Opslaan</button></div>
+</form></dialog>
+
+<dialog id="askDlg"><form id="askForm">
+  <h2 id="askH">Vraag</h2>
+  <p id="askP" style="margin:0"></p>
+  <label id="askL" hidden>Naam<input id="askIn" maxlength="30"></label>
+  <div class="row"><button class="btn" type="button" id="askNo">Annuleren</button><button class="btn primary" type="submit">OK</button></div>
+</form></dialog>
+
+<dialog id="plDlg"><form id="plForm">
+  <h2>Weerplaatsen</h2>
+  <p class="hint">Maximaal 4 plaatsen. De bovenste plaats bepaalt het automatische weer-thema; met ↑ zet je een plaats bovenaan.</p>
+  <ul class="pl" id="plList"></ul>
+  <div><div style="font-weight:600;font-size:14px;margin-bottom:4px">Plaats toevoegen</div>
+  <div class="plsearch"><input id="plIn" placeholder="bijv. Leiden" autocomplete="off" aria-label="Plaats zoeken"><button class="btn" type="submit" id="plGo">Zoek</button></div></div>
+  <div class="msg" id="plMsg"></div>
+  <ul class="pl" id="plRes"></ul>
+  <div class="row"><button class="btn primary" type="button" id="plClose">Klaar</button></div>
+</form></dialog>
+
+<dialog id="bkDlg"><form id="bkForm">
+  <h2>Back-up / overzetten</h2>
+  <p class="hint">Je tegels worden alleen in deze browser bewaard. Kopieer deze tekst en plak hem op een andere computer of in een andere browser om alles over te zetten.</p>
+  <textarea id="bkTxt" aria-label="Back-up tekst"></textarea>
+  <div class="msg" id="bkMsg"></div>
+  <div class="row"><button class="btn" type="button" id="bkCopy">Kopiëren</button><button class="btn" type="button" id="bkLoad">Inladen</button><button class="btn primary" type="button" id="bkClose">Sluiten</button></div>
+</form></dialog>
+
+<script>
+{
+const COLORS=['#1a73e8','#d97757','#10a37f','#25d366','#1db954','#e4002b','#ff6a2b','#7b2ff7','#f5b400','#0b2a5b','#00a3e0','#ff7a00','#2b2b2b','#ffffff'];
+const t=(name,url,color,tag)=>({name,url,color,tag:tag||''});
+const SP_ITEMS=[
+ {name:'Meisje van het Noorden',kind:'Luisterboek',url:''},{name:'Bloedgeld',kind:'Luisterboek',url:''},
+ {name:'MURDERED: Toni Tedder',kind:'Aflevering',url:''},{name:'Focus EDM Mix',kind:'Playlist',url:''},
+ {name:'Jack Curley',kind:'Artiest',url:''},{name:"St Bartholomew Day's Massacre",kind:'Aflevering',url:''},
+ {name:'Chill-mix',kind:'Playlist',url:''},{name:'Nijntje luisterboek',kind:'Luisterboek',url:''},
+ {name:'Crime Junkie',kind:'Podcast',url:''}];
+const SP_NOW={name:'Mysterious Death of: Rey Rivera',sub:'Crime Junkie',url:''};
+const spWidget=()=>({type:'spotify',name:'Spotify',w:3,h:3,now:{...SP_NOW},items:JSON.parse(JSON.stringify(SP_ITEMS))});
+/* surfcam Muizenberg: de live-speler mag alleen op de site van de surfshop draaien, daarom het camerabeeld (ververst elke minuut) + klik naar live video */
+const CAM={page:'https://thecornersurfshop.com/muizenberg-beach-webcam/',snap:'https://g2.ipcamlive.com/player/snapshot.php?alias=cornersurfshop',lat:-34.108,lon:18.47,tz:'Africa/Johannesburg'};
+const camWidget=()=>({type:'cam',name:'Surfcam Muizenberg',w:4,h:3});
+/* F1-blok: je eigen F1 Live Tracker (baankaart, timing; login via OpenF1) klein in de tegel tijdens een sessie,
+   anders volgende race, sessietijden, aftellen en stand (Jolpica). ⛶ of klik zet de tracker op volledig scherm */
+const F1={tracker:'https://unlucky89lj.github.io/f1-live-tracker/',official:'https://www.formula1.com/en/timing/f1-live',api:'https://api.jolpi.ca/ergast/f1/current/'};
+const f1Widget=()=>({type:'f1',name:'Formule 1',w:4,h:3});
+const SP_FILTERS={Alles:null,Muziek:['playlist','album','nummer','artiest','mix'],Podcasts:['podcast','aflevering'],Luisterboeken:['luisterboek']};
+let spFilter='Alles';
+const WERK={name:'Werk',tiles:[
+  t('Outlook','https://outlook.office.com','#0078d4','O'),t('Teams','https://teams.microsoft.com','#5059c9','T'),t('SharePoint','https://www.microsoft365.com/launch/sharepoint','#038387','S'),
+  t('OneDrive','https://www.microsoft365.com/launch/onedrive','#0364b8','OD'),t('Excel online','https://www.microsoft365.com/launch/excel','#107c41','X')]};
+const DEFAULT=[
+ {name:'Mijn pagina',tiles:[spWidget(),camWidget(),f1Widget(),
+  t('Google','https://www.google.com','#ffffff','G'),t('Gmail','https://mail.google.com','#ea4335','M'),t('Outlook','https://outlook.live.com','#0078d4','O'),
+  t('Microsoft 365','https://www.microsoft365.com','#d83b01','365'),t('Claude','https://claude.ai','#d97757','C'),t('ChatGPT','https://chatgpt.com','#10a37f','GPT'),
+  t('WhatsApp Web','https://web.whatsapp.com','#25d366','WA'),t('YouTube','https://www.youtube.com','#ff0000','YT'),t('NOS','https://nos.nl','#e4002b','NOS'),
+  t('WeTransfer','https://wetransfer.com','#2b2b2b','we'),t('Google Drive','https://drive.google.com','#f5b400','D'),t('Google Maps','https://maps.google.com','#34a853','Map'),
+  t('Buienradar','https://www.buienradar.nl','#0b5fa5','Bui'),t('Zoom Earth','https://zoom.earth','#1b8fd6','ZE'),t('F1','https://www.formula1.com','#e10600','F1')]},
+ WERK,
+ {name:'Radio',tiles:[
+  t('Radio 538','https://www.538.nl','#7b2ff7','538'),t('Qmusic','https://qmusic.nl','#e4002b','Q'),t('Sky Radio','https://www.skyradio.nl','#0b2a5b','Sky'),
+  t('NPO Radio 1','https://www.nporadio1.nl','#1a5cff','R1'),t('NPO Radio 2','https://www.nporadio2.nl','#e5007e','R2'),t('NPO 3FM','https://www.npo3fm.nl','#7ac143','3FM'),
+  t('Radio 10','https://www.radio10.nl','#00b26b','10'),t('Radio Veronica','https://www.radioveronica.nl','#0099e5','V'),t('100%NL','https://www.100p.nl','#ff7a00','100'),
+  t('SLAM!','https://www.slam.nl','#2b2b2b','SLAM'),t('BNR','https://www.bnr.nl','#f5b400','BNR'),t('Nederland.FM','https://www.nederland.fm','#4a4a4a','FM'),
+  t('Tomorrowland','https://www.tomorrowland.com','#3a1f5c','TML')]},
+ {name:'Thuisnetwerk',tiles:[
+  t('UniFi','https://unifi.ui.com','#00a3e0','UI'),t('Plex','https://app.plex.tv','#e5a00d','Plex'),t('Surfshark','https://my.surfshark.com','#178a9e','SS')]}
+];
+const KEY='mijnstart.v1';
+const clone=o=>JSON.parse(JSON.stringify(o));
+let pages,cur=0,editing=false,editIdx=-1,spIdx=-1,pick=COLORS[0],dragFrom=-1,theme='auto';
+try{pages=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(pages)||!pages.length)pages=clone(DEFAULT);
+/* oude Spotify-tegel omzetten naar het nieuwe blok */
+pages.forEach(p=>p.tiles=p.tiles.map(x=>{
+  if(!x.type&&/spotify\.com/i.test(x.url||''))return spWidget();
+  if(x.type==='spotify'){if(!x.now){x.now={...SP_NOW};x.items=JSON.parse(JSON.stringify(SP_ITEMS))}x.w=x.w||3;x.h=x.h||3}
+  return x}));
+try{cur=Math.min(+localStorage.getItem(KEY+'.tab')||0,pages.length-1);theme=localStorage.getItem(KEY+'.theme')||'auto'}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pages));localStorage.setItem(KEY+'.tab',cur);localStorage.setItem(KEY+'.theme',theme)}catch(e){}};
+/* nieuwe pagina 'Werk' eenmalig toevoegen aan bestaande pagina's (verwijder je hem, dan blijft hij weg) */
+try{if(!localStorage.getItem(KEY+'.werk')){if(!pages.some(p=>p.name===WERK.name)){pages.splice(1,0,clone(WERK));if(cur>=1)cur++}localStorage.setItem(KEY+'.werk','1');save()}}catch(e){}
+/* surfcam-blok eenmalig op de eerste pagina zetten, direct na het Spotify-blok */
+try{if(!localStorage.getItem(KEY+'.cam')){if(!pages.some(p=>p.tiles.some(x=>x.type==='cam'))){const tl=pages[0].tiles;tl.splice(tl[0]&&tl[0].type==='spotify'?1:0,0,camWidget())}localStorage.setItem(KEY+'.cam','1');save()}}catch(e){}
+/* F1-blok eenmalig op de eerste pagina zetten, na de surfcam */
+try{if(!localStorage.getItem(KEY+'.f1')){if(!pages.some(p=>p.tiles.some(x=>x.type==='f1'))){const tl=pages[0].tiles;let at=tl.findIndex(x=>x.type==='cam');if(at<0)at=tl.findIndex(x=>x.type==='spotify');tl.splice(at+1,0,f1Widget())}localStorage.setItem(KEY+'.f1','1');save()}}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fixUrl=u=>{u=String(u||'').trim();if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;return u};
+const safeUrl=u=>/^https?:\/\//i.test(u)?u:'#';
+const autoTag=n=>{const w=n.trim().split(/\s+/);return (w.length>1?w.map(x=>x[0]).join(''):n.slice(0,2)).slice(0,3).toUpperCase()||'?'};
+const isLight=hex=>{const h=hex.replace('#','');if(h.length<6)return false;const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (r*299+g*587+b*114)/1000>170};
+const SPC=['#8c1932','#1e3264','#27856a','#e8115b','#477d95','#af2896','#e13300','#148a08'];
+const spLink=it=>it.url?safeUrl(it.url):'https://open.spotify.com/search/'+encodeURIComponent(it.name);
+const SPLOGO='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1ed760"/><path d="M6 9.2c4-1.2 8.6-.8 12 1.1M6.6 12.5c3.4-1 7.2-.6 10 1M7.2 15.6c2.8-.7 5.6-.4 8 .9" stroke="#000" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+
+
+/* weer-thema */
+const ICONS={
+ sunset:'<svg viewBox="0 0 32 32"><circle cx="16" cy="20" r="8" fill="#ffb27a"/><rect x="2" y="20" width="28" height="10" fill="#5b3f86"/><path d="M4 23h24M8 26h16" stroke="#ffb27a" stroke-width="2" stroke-linecap="round"/></svg>',
+ frost:'<svg viewBox="0 0 32 32" stroke="#e6f1ff" stroke-width="2.2" stroke-linecap="round"><path d="M16 3v26M4.7 9.5l22.6 13M4.7 22.5l22.6-13M12 5l4 3 4-3M12 27l4-3 4 3"/></svg>',
+ heat:'<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="7" fill="#ffc83d"/><g stroke="#ffc83d" stroke-width="2.4" stroke-linecap="round"><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M6 26l3-3M23 9l3-3"/></g></svg>',
+ warn:'<svg viewBox="0 0 32 32"><path d="M9 20a6 6 0 0 1 1-12 8 8 0 0 1 15 3 4.5 4.5 0 0 1-1 9z" fill="#cfd6e0"/><path d="M17 18l-4 7h4l-2 5 6-8h-4l2-4z" fill="#ff6a2b"/></svg>'};
+/* live weer via Open-Meteo (werkt op je eigen website, niet binnen Claude) */
+const DEF_PLACES=[{name:'Noordwijkerhout',lat:52.263,lon:4.493,region:'Zuid-Holland, Nederland'},{name:'Wateringen',lat:52.024,lon:4.274,region:'Zuid-Holland, Nederland'}];
+const MAX_PLACES=4;
+let places=null;try{places=JSON.parse(localStorage.getItem(KEY+'.places'))}catch(e){}
+if(!Array.isArray(places))places=clone(DEF_PLACES);
+places=places.filter(p=>p&&typeof p.name==='string'&&isFinite(p.lat)&&isFinite(p.lon)).slice(0,MAX_PLACES);
+const savePlaces=()=>{try{localStorage.setItem(KEY+'.places',JSON.stringify(places))}catch(e){}};
+const WX_LINK='https://unlucky89lj.github.io/Weerwijzer/';
+const W_ICONS={
+ sun:ICONS.heat,
+ moon:'<svg viewBox="0 0 32 32"><path d="M20 4a12 12 0 1 0 8 19A10 10 0 0 1 20 4z" fill="#f2e6b8"/></svg>',
+ partly:'<svg viewBox="0 0 32 32"><circle cx="12" cy="11" r="6" fill="#ffc83d"/><path d="M10 26a5 5 0 0 1 1-10 7 7 0 0 1 13 3 4 4 0 0 1-1 7z" fill="#e8edf3"/></svg>',
+ cloud:'<svg viewBox="0 0 32 32"><path d="M8 25a6 6 0 0 1 1-12 8 8 0 0 1 15 3 4.5 4.5 0 0 1-1 9z" fill="#d5dce5"/></svg>',
+ fog:'<svg viewBox="0 0 32 32" stroke="#d5dce5" stroke-width="2.6" stroke-linecap="round"><path d="M5 11h22M8 16h18M5 21h22M9 26h14"/></svg>',
+ rain:'<svg viewBox="0 0 32 32"><path d="M8 20a6 6 0 0 1 1-12 8 8 0 0 1 15 3 4.5 4.5 0 0 1-1 9z" fill="#c9d3de"/><path d="M11 23l-2 5M17 23l-2 5M23 23l-2 5" stroke="#5fb4ff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+ snow:'<svg viewBox="0 0 32 32"><path d="M8 20a6 6 0 0 1 1-12 8 8 0 0 1 15 3 4.5 4.5 0 0 1-1 9z" fill="#dfe7ef"/><g fill="#fff"><circle cx="11" cy="25" r="1.8"/><circle cx="17" cy="27" r="1.8"/><circle cx="23" cy="25" r="1.8"/></g></svg>',
+ storm:ICONS.warn};
+const LI={
+ rain:'<svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.5 2 3 3 0 0 1 0 6z"/><path d="M9 18l-1 2M13 18l-1 2M17 18l-1 2"/></svg>',
+ shirt:'<svg viewBox="0 0 24 24"><path d="M8 3l-5 3 2 4 2-1v12h10V9l2 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 4.5 8 3z"/></svg>',
+ bike:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h6l3.5 7.5M9 9l3 7.5h-6.5M12 5h3"/></svg>',
+ sun:'<svg viewBox="0 0 24 24"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 7V4M5.6 10.6L4 9M18.4 10.6L20 9M8 21h8"/></svg>'};
+function wInfo(code,day){
+  if(code<=1)return[day?'sun':'moon',code?'Vrijwel helder':'Helder'];
+  if(code===2)return['partly','Half bewolkt'];if(code===3)return['cloud','Bewolkt'];
+  if(code===45||code===48)return['fog','Mist'];
+  if(code>=51&&code<=57)return['rain','Motregen'];if(code>=61&&code<=67)return['rain','Regen'];
+  if((code>=71&&code<=77)||code===85||code===86)return['snow','Sneeuw'];
+  if(code>=80&&code<=82)return['rain','Buien'];if(code>=95)return['storm','Onweer'];
+  return['cloud','Bewolkt']}
+const DIRS=['N','NNO','NO','ONO','O','OZO','ZO','ZZO','Z','ZZW','ZW','WZW','W','WNW','NW','NNW'];
+const dirName=d=>DIRS[Math.round((+d%360)/22.5)%16];
+const bft=k=>[1,6,12,20,29,39,50,62,75,89,103,118].filter(t=>k>=t).length;
+const f1=n=>(+n).toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1});
+const r0=n=>Math.round(+n);
+const hhmm=iso=>String(iso||'').slice(11,16);
+function moon(d){const P=29.530588853,age=(((d-Date.UTC(2000,0,6,18,14))/864e5)%P+P)%P,ill=Math.round((1-Math.cos(2*Math.PI*age/P))/2*100);
+  const names=['Nieuwe maan','Wassende sikkel','Eerste kwartier','Wassende maan','Volle maan','Afnemende maan','Laatste kwartier','Afnemende sikkel'];
+  return{name:names[Math.round(age/P*8)%8],ill}}
+function clothes(feel,wet){let t=feel<=0?'Dikke jas, muts en handschoenen':feel<=7?'Dikke jas en handschoenen':feel<=13?'Een jas aan':feel<=18?'Vest of trui':'T-shirtweer';return wet?t+', en neem een paraplu mee':t}
+function bikeScore(c,rainSoon){let s=10;const w=+c.wind_speed_10m,g=+c.wind_gusts_10m,t=+c.apparent_temperature;
+  if(w>38)s-=4;else if(w>28)s-=3;else if(w>19)s-=2;else if(w>12)s-=1;
+  if(g>60)s-=2;else if(g>45)s-=1;
+  if(+c.precipitation>0)s-=3;else if(rainSoon)s-=1;
+  if(t<-3)s-=3;else if(t<2)s-=2;else if(t<7)s-=1;if(t>30)s-=2;
+  return Math.max(1,Math.min(10,s))}
+function summarize(name,j){
+  const c=j.current,H=j.hourly,D=j.daily,key=c.time.slice(0,13)+':00',i=H.time.indexOf(key);
+  const sum=(arr,a,b)=>arr.slice(Math.max(0,a),Math.max(0,b)).reduce((x,y)=>x+(+y||0),0);
+  const yT=i>=24?H.temperature_2m[i-24]:null;
+  const next=i>=0?H.precipitation.slice(i+1,i+25):[];
+  const firstWet=next.findIndex(v=>v>=0.1);
+  const temps=i>=0?H.temperature_2m.slice(i+1,i+25):[];
+  let minT=null,minAt='';temps.forEach((v,k)=>{if(minT===null||v<minT){minT=v;minAt=H.time[i+1+k]}});
+  const di=D.time.indexOf(c.time.slice(0,10));
+  const hours=i>=0?H.time.slice(i+1,i+13).map((t,k)=>({t,temp:H.temperature_2m[i+1+k],code:H.weather_code[i+1+k],day:H.is_day[i+1+k],pr:H.precipitation[i+1+k]})):[];
+  return{name,c,yT,hours,snow:i>=0?sum(H.snowfall,i-23,i+1):0,rain24:next.reduce((a,b)=>a+b,0),firstWet:firstWet>=0?H.time[i+1+firstWet]:'',
+    minT,minAt,sunrise:D.sunrise[di],sunset:D.sunset[di],day:D.daylight_duration[di]}}
+let wData=null,wOk=false,wTok=0;
+const wOpen=new Set();
+try{wData=JSON.parse(localStorage.getItem(KEY+'.wx3'))}catch(e){}
+function hoursHTML(w){
+  if(!Array.isArray(w.hours)||!w.hours.length)return '';
+  return `<div class="hrs" aria-label="Verwachting komende 12 uur">${w.hours.map(h=>{const[ic,ds]=wInfo(+h.code,+h.day===1);
+    return `<div class="hr" title="${esc(ds)}"><span>${hhmm(h.t)}</span>${W_ICONS[ic]}<b>${r0(h.temp)}°</b><i>${+h.pr>=0.1?f1(h.pr):''}</i></div>`}).join('')}</div>`}
+function cardHTML(w){
+  const c=w.c,[ic,desc]=wInfo(+c.weather_code,+c.is_day===1),gust=r0(c.wind_gusts_10m),wind=r0(c.wind_speed_10m);
+  let cmp='';if(w.yT!=null){const d=Math.round(+c.temperature_2m-w.yT);cmp=d===0?'even warm als gisteren':`${Math.abs(d)}° ${d<0?'kouder':'warmer'} dan gisteren`}
+  const wetSoon=!!w.firstWet,wetNow=+c.precipitation>0;
+  const rainLine=wetNow?`Het regent nu, ${f1(w.rain24)} mm komende 24 uur`:wetSoon?`Neerslag vanaf ${hhmm(w.firstWet)}, ${f1(w.rain24)} mm komende 24 uur`:'Komende 24 uur droog';
+  const rainShort=wetNow?'Regent nu':wetSoon?`Nat vanaf ${hhmm(w.firstWet)}`:'24 uur droog';
+  const m=moon(Date.now()),dl=+w.day||0;
+  const alerts=[];
+  if(+c.weather_code>=95)alerts.push(['red','Let op: onweer in de buurt']);
+  if(gust>=75)alerts.push(['red',`Let op: zware windstoten tot ${gust} km/u`]);
+  if(w.minT!=null&&w.minT<=0)alerts.push(['',`Let op: het koelt af tot ${f1(w.minT)} °C${wetSoon?', kans op gladheid':''}`]);
+  return `<div class="wc"><div class="top2">${W_ICONS[ic]}<span class="big">${f1(c.temperature_2m)}°</span>
+   <div class="desc"><a href="${WX_LINK}" target="_blank" rel="noopener">${esc(w.name)}</a><span>${esc(desc)} · voelt als ${f1(c.apparent_temperature)}°${cmp?` · ${cmp}`:''}</span></div><small class="src">Open-Meteo</small></div>
+  <div class="kern"><span>Wind <b>${dirName(c.wind_direction_10m)} ${bft(+c.wind_speed_10m)} Bft</b></span><span${gust>=60?' class="hot"':''}>Stoten <b>${gust} km/u</b></span><span><b>${rainShort}</b></span><span>Fiets <span class="score">${bikeScore(c,wetSoon)}/10</span></span></div>
+  ${hoursHTML(w)}
+  ${alerts.map(([k,t])=>`<div class="alert ${k}"><b>${t}</b> <span>(eigen inschatting, geen KNMI)</span></div>`).join('')}
+  <details data-wx="${esc(w.name)}"${wOpen.has(w.name)?' open':''}><summary>Meer details</summary><div class="more">
+  <div class="stats">
+   <div class="st"><b>${wind} km/u</b><span>Wind ${dirName(c.wind_direction_10m)} ${bft(+c.wind_speed_10m)} Bft</span></div>
+   <div class="st${gust>=60?' hi':''}"><b>${gust} km/u</b><span>Stoten</span></div>
+   <div class="st"><b>${f1(c.precipitation)} mm</b><span>Neerslag</span></div>
+   <div class="st"><b>${f1(w.snow)} cm</b><span>Sneeuw 24u</span></div>
+   <div class="st"><b>${r0(c.relative_humidity_2m)}%</b><span>Vochtig</span></div>
+   <div class="st"><b>${r0(c.cloud_cover)}%</b><span>Bewolking</span></div></div>
+  <ul><li>${LI.rain}<span>${rainLine}</span></li>
+   <li>${LI.shirt}<span>${clothes(+c.apparent_temperature,wetSoon||+c.precipitation>0)}</span></li>
+   <li>${LI.bike}<span>Fietsweer <span class="score">${bikeScore(c,wetSoon)}/10</span></span></li>
+   <li>${LI.sun}<span>${hhmm(w.sunrise)}–${hhmm(w.sunset)} · ${Math.floor(dl/3600)}u${Math.round(dl%3600/60)}m licht · ${m.name}</span></li></ul>
+  </div></details>
+  </div>`}
+/* open/dicht van "Meer details" onthouden bij het verversen */
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.wx!==undefined){d.open?wOpen.add(d.dataset.wx):wOpen.delete(d.dataset.wx)}},true);
+function drawWx(){
+  const L=$('wL'),R=$('wR'),M=$('wmsg');
+  if(!places.length){L.innerHTML=R.innerHTML='';M.textContent='Geen weerplaatsen ingesteld. Kies ze via Bewerken → Weerplaatsen.';return}
+  if(!wData||!Array.isArray(wData.list)||!wData.list.length){L.innerHTML=R.innerHTML='';M.innerHTML=`Live weer verschijnt als je deze pagina op je eigen website opent. <a href="${WX_LINK}" target="_blank" rel="noopener">Open Weerwijzer ›</a>`;return}
+  const tm=new Date(wData.at),cards=wData.list.map(w=>cardHTML(w));
+  L.innerHTML=cards.filter((_,k)=>k%2===0).join('');R.innerHTML=cards.filter((_,k)=>k%2===1).join('');
+  M.textContent=`${wOk?'Weer bijgewerkt om':'Live verversen lukt nu niet, laatst opgehaald'} ${tm.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}`;
+}
+async function loadWx(){
+  const tok=++wTok;
+  if(!places.length){wData=null;wOk=false;drawWx();applyTheme();return}
+  try{
+    const list=await Promise.all(places.map(async p=>{
+      const u=`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,relative_humidity_2m,cloud_cover,is_day&hourly=temperature_2m,precipitation,snowfall,weather_code,is_day&daily=sunrise,sunset,daylight_duration&past_days=1&forecast_days=2&wind_speed_unit=kmh&timezone=Europe%2FAmsterdam`;
+      const r=await fetch(u);if(!r.ok)throw new Error(r.status);return summarize(p.name,await r.json())}));
+    if(tok!==wTok)return;
+    wData={at:Date.now(),list};wOk=true;try{localStorage.setItem(KEY+'.wx3',JSON.stringify(wData))}catch(e){}
+  }catch(e){if(tok!==wTok)return;wOk=false}
+  drawWx();applyTheme();
+}
+/* ===== realistisch berglandschap dat meekleurt met de tijd en het echte weer (eerste weerplaats) ===== */
+const hx=h=>{h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
+const rgb=a=>`rgb(${a.map(v=>Math.round(Math.max(0,Math.min(255,v)))).join(',')})`;
+const mixc=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+/* kleuren per zonnestand e (-1 diepe nacht, 0 zon op de horizon, 1 hoog):
+   lucht boven, midden, horizon, berg, nevel, zongloed, wolk belicht, wolk schaduw */
+const PAL=[
+ [-1, '#02040b','#060c20','#111a33','#030509','#111a2c','#a9bcff','#39425a','#090d17'],
+ [-.3,'#05081a','#0d1736','#1f2c50','#05070d','#1c2744','#a9bcff','#4a5470','#0e1322'],
+ [-.1,'#151a3c','#3d3668','#c4685a','#0f0a15','#4e3a5c','#ff9a6a','#cf8070','#2a2034'],
+ [.04,'#4a1c12','#c4531a','#ffb13a','#160905','#a8461a','#ffd27a','#ffb066','#5a2414'],
+ [.16,'#4f4a78','#d98c55','#ffd59a','#1d1714','#c48452','#ffe6a8','#ffdcb4','#7a5a5a'],
+ [.38,'#3a72bc','#7fb0de','#eedcba','#26303c','#9cb3c8','#fff3d0','#ffffff','#8494a8'],
+ [1,  '#2462b4','#5f9ddc','#cfe3f4','#263644','#a6c0d8','#fffbe8','#ffffff','#95a4b6']];
+const GRAY=['#58606a','#7c848d','#a6acb3','#252b31','#8e959c','#d6dade','#c3c8cd','#5a6169'];
+function palette(e,k,dark){
+  let i=0;while(i<PAL.length-2&&e>PAL[i+1][0])i++;
+  const a=PAL[i],b=PAL[i+1],t=clamp((e-a[0])/(b[0]-a[0]),0,1),L=clamp((e+.28)/.6,.05,1)*(1-dark*.62),o=[];
+  for(let j=1;j<=8;j++)o.push(mixc(mixc(hx(a[j]),hx(b[j]),t),mixc([4,6,9],hx(GRAY[j-1]),L),k));
+  return{top:o[0],mid:o[1],hor:o[2],mtn:o[3],haze:o[4],glow:o[5],cLit:o[6],cShade:o[7]}}
+/* weercode -> grijsheid k, wolkendekking c, neerslag p (+ intensiteit i), mist f */
+function coverOf(code){
+  if(code===0)return{k:0,c:0,f:.05};
+  if(code===1)return{k:.06,c:.28,f:.08};
+  if(code===2)return{k:.22,c:.52,f:.1};
+  if(code===3)return{k:.7,c:.9,f:.2};
+  if(code===45||code===48)return{k:.75,c:.9,f:1};
+  if(code>=51&&code<=57)return{k:.8,c:.92,p:'rain',i:.3,f:.35,dark:.25};
+  if(code>=61&&code<=67)return{k:.85,c:.96,p:'rain',i:code>=65?1:.6,f:.4,dark:.5};
+  if((code>=71&&code<=77)||code===85||code===86)return{k:.75,c:.94,p:'snow',i:code>=75||code===86?1:.6,f:.4,snow:1};
+  if(code>=80&&code<=82)return{k:.6,c:.8,p:'rain',i:code>=81?.9:.5,f:.25,dark:.3};
+  if(code>=95)return{k:.95,c:1,p:'rain',i:1,f:.3,dark:1,bolt:1};
+  return{k:.5,c:.7,f:.2}}
+/* handmatige keuzes in het menu */
+const SCENES={sunny:{e:.75,p:.42,code:1},sunset:{e:.05,sunE:.18,p:.52,cov:{k:.04,c:.42,f:.2}},cloudy:{e:.5,p:.5,code:3},
+  rain:{e:.45,p:.5,code:63,wind:25},storm:{e:.4,p:.5,code:95,wind:45},snow:{e:.45,p:.5,code:73,snow:1},night:{e:-.75,p:.5,code:0}};
+const LEGACY={frost:'snow',heat:'sunny',warn:'storm'};
+theme=LEGACY[theme]||theme;if(theme!=='auto'&&!SCENES[theme])theme='auto';
+/* zonnestand uit zonsopkomst/-ondergang (Open-Meteo), anders een maandgemiddelde voor Nederland */
+const RISE=[8.75,8.1,7.15,6.95,6,5.4,5.5,6.25,7.15,8,7.85,8.6],SET=[16.8,17.6,18.5,20.3,21.1,21.9,21.95,21.2,20,18.8,17.05,16.5];
+function sunPos(now){
+  const w=wData&&wData.list&&wData.list[0];let r,s;
+  if(w&&w.sunrise&&String(w.sunrise).slice(0,10)===now.toLocaleDateString('sv-SE')){r=new Date(w.sunrise);s=new Date(w.sunset)}
+  else{const m=now.getMonth(),b=new Date(now);b.setHours(0,0,0,0);r=new Date(+b+RISE[m]*36e5);s=new Date(+b+SET[m]*36e5)}
+  const t=+now;if(t>=+r&&t<=+s){const p=(t-r)/(s-r);return{p,e:Math.sin(Math.PI*p)}}
+  return{p:t<+r?0:1,e:-Math.min(1,(t<+r?r-t:t-s)/6e4/150)}}
+function sceneState(){
+  if(theme!=='auto'){const s=SCENES[theme];return{...s,cov:s.cov||coverOf(s.code),wind:s.wind||12}}
+  const sp=sunPos(new Date()),w=wData&&wData.list&&wData.list[0],fresh=w&&w.c&&wData.at&&Date.now()-wData.at<3*36e5,c=fresh?w.c:null;
+  const cov=coverOf(c?+c.weather_code:1);
+  return{e:sp.e,p:sp.p,cov,snow:!!(cov.snow||(c&&+c.temperature_2m<=1)),wind:c?+c.wind_speed_10m:10}}
+
+/* bergketens: vaste vorm (zelfde zaadwaarde), puntige graten via middelpuntverplaatsing */
+const LAYERS=[
+ {f:.64,base:520,r:.3, pts:[[0,450],[180,400],[330,445],[500,340],[640,390],[800,480],[960,330],[1060,380],[1250,430],[1420,395],[1600,450]]},
+ {f:.44,base:600,r:.28,pts:[[0,560],[160,480],[300,530],[460,400],[600,520],[760,570],[900,440],[1060,190],[1190,400],[1330,470],[1480,420],[1600,480]]},
+ {f:.28,base:680,r:.26,pts:[[0,640],[200,560],[380,620],[560,520],[720,630],[900,600],[1100,540],[1300,620],[1460,560],[1600,610]]},
+ {f:.14,base:760,r:.22,pts:[[0,720],[260,670],[480,720],[700,660],[940,740],[1180,680],[1400,720],[1600,670]]},
+ {f:.03,base:900,r:.16,pts:[[0,560],[140,620],[320,760],[540,850],[800,890],[1100,870],[1350,810],[1600,770]]}];
+const FOG=[500,590,680,770];
+function ridge(pts,r,rng){let a=pts.map(p=>p.slice());
+  for(let d=0;d<6;d++){const n=[a[0]];for(let i=1;i<a.length;i++){const [x0,y0]=a[i-1],[x1,y1]=a[i];n.push([(x0+x1)/2,(y0+y1)/2+(rng()-.5)*Math.hypot(x1-x0,y1-y0)*r],a[i])}a=n}
+  return a}
+function cloudSVG(i,fx,fy,seed){return `<svg><filter id="cf${i}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+ <feTurbulence type="fractalNoise" baseFrequency="${fx} ${fy}" numOctaves="5" seed="${seed}" result="n"/>
+ <feColorMatrix in="n" type="matrix" id="cm${i}" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 -4" result="m"/>
+ <feDiffuseLighting in="n" surfaceScale="5" diffuseConstant="1.15" lighting-color="#fff" result="l"><feDistantLight id="dl${i}" azimuth="235" elevation="35"/></feDiffuseLighting>
+ <feComposite in="l" in2="m" operator="in" result="c"/>
+ <feColorMatrix in="c" type="matrix" id="ct${i}" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/>
+</filter><rect width="100%" height="100%" filter="url(#cf${i})"/></svg>`}
+function buildScene(){
+  $('sunsvg').innerHTML=`<defs>
+   <radialGradient id="sHalo"><stop offset="0" class="sgl" stop-opacity=".7"/><stop offset=".3" class="sgl" stop-opacity=".22"/><stop offset="1" class="sgl" stop-opacity="0"/></radialGradient>
+   <radialGradient id="sCore"><stop offset="0" stop-color="#fffef6"/><stop offset=".35" stop-color="#fff6d8"/><stop offset=".55" class="sgl" stop-opacity=".85"/><stop offset="1" class="sgl" stop-opacity="0"/></radialGradient>
+   <radialGradient id="mHalo"><stop offset="0" stop-color="#c8d4ff" stop-opacity=".35"/><stop offset="1" stop-color="#c8d4ff" stop-opacity="0"/></radialGradient>
+   <clipPath id="moonClip"><circle r="24"/></clipPath></defs>
+   <g id="sunG"><circle r="950" fill="url(#sHalo)"/><circle r="260" fill="url(#sHalo)"/><circle r="64" fill="url(#sCore)"/></g>
+   <g id="moonG"><circle r="240" fill="url(#mHalo)"/><circle r="24" fill="#eef1f6"/><circle cx="-7" cy="-5" r="5" fill="#cfd5df"/><circle cx="8" cy="6" r="4" fill="#d6dbe4"/><circle cx="3" cy="-11" r="2.5" fill="#d3d9e2"/><circle id="moonSh" r="25" clip-path="url(#moonClip)"/></g>`;
+  const rng=mulberry(20261204);let defs='',body='';
+  LAYERS.forEach((l,i)=>{
+    const pts=ridge(l.pts,l.r,rng),line=pts.map(([x,y])=>x.toFixed(1)+','+y.toFixed(1)).join(' L'),minY=Math.min(...pts.map(p=>p[1])),area=`M0,1000 L${line} L1600,1000 Z`;
+    defs+=`<linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" id="g${i}a"/><stop offset="1" id="g${i}b"/></linearGradient>`;
+    body+=`<path d="${area}" fill="url(#g${i})"/>`;
+    if(i<3){defs+=`<linearGradient id="sn${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${minY.toFixed(0)}" x2="0" y2="${(minY+(l.base-minY)*.6).toFixed(0)}"><stop offset="0" class="snc" stop-opacity=".95"/><stop offset=".45" class="snc" stop-opacity=".6"/><stop offset="1" class="snc" stop-opacity="0"/></linearGradient>`;
+      body+=`<path d="${area}" fill="url(#sn${i})" class="snowcap" data-l="${i}" opacity="0"/>`}
+    body+=`<path d="${area}" fill="url(#lit)" class="litl" data-l="${i}"/><path d="M${line}" fill="none" class="rim" data-l="${i}" stroke-width="${i<2?1.2:1.6}"/>`;
+    if(i<4)body+=`<rect x="0" y="${FOG[i]-90}" width="1600" height="180" fill="url(#fog)" class="fogb" data-l="${i}"/>`});
+  defs+=`<radialGradient id="lit" gradientUnits="userSpaceOnUse" cx="800" cy="400" r="760"><stop offset="0" class="litc" stop-opacity="1"/><stop offset=".45" class="litc" stop-opacity=".35"/><stop offset="1" class="litc" stop-opacity="0"/></radialGradient>
+   <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="fogc" stop-opacity="0"/><stop offset=".5" class="fogc" stop-opacity="1"/><stop offset="1" class="fogc" stop-opacity="0"/></linearGradient>`;
+  $('mtn').innerHTML=`<defs>${defs}</defs>${body}`;
+  /* wolken op halve resolutie berekend en 2x vergroot: zacht en zuinig */
+  $('cloudsHi').innerHTML=cloudSVG(0,'0.0022','0.009',11);
+  $('cloudsLo').innerHTML=cloudSVG(1,'0.0048','0.0136',4);
+  drawStars();
+}
+function drawStars(){const c=$('stars'),w=c.width=innerWidth,h=c.height=innerHeight,x=c.getContext('2d'),r=mulberry(7);
+  for(let k=0,n=Math.round(w*h/2600);k<n;k++){const s=r(),sx=r()*w,sy=Math.pow(r(),1.4)*h*.7;x.fillStyle=`rgba(255,255,255,${(.25+s*.75).toFixed(2)})`;x.beginPath();x.arc(sx,sy,s<.92?.5+s*.6:1.3+s*.8,0,7);x.fill()}}
+
+/* regen en sneeuw */
+const pc=$('precip'),pctx=pc.getContext('2d');let drops=[],pMode=null,pRaf=0,pSlant=0;
+function newDrop(any){const w=pc.width,h=pc.height;return pMode==='rain'
+  ?{x:Math.random()*(w+300)-150,y:any?Math.random()*h:-40,l:14+Math.random()*18,v:16+Math.random()*10,a:.16+Math.random()*.24}
+  :{x:Math.random()*w,y:any?Math.random()*h:-10,r:.8+Math.random()*2.2,v:.6+Math.random()*1.4,ph:Math.random()*6.3}}
+function drawPrecip(move){const w=pc.width,h=pc.height;pctx.clearRect(0,0,w,h);
+  if(pMode==='rain'){pctx.lineWidth=1;pctx.lineCap='round';
+    for(const d of drops){if(move){d.y+=d.v;d.x+=d.v*pSlant;if(d.y-d.l>h)Object.assign(d,newDrop(false))}
+      pctx.strokeStyle=`rgba(200,214,232,${d.a.toFixed(2)})`;pctx.beginPath();pctx.moveTo(d.x,d.y);pctx.lineTo(d.x-d.l*pSlant,d.y-d.l);pctx.stroke()}}
+  else if(pMode==='snow'){pctx.fillStyle='#fff';
+    for(const d of drops){if(move){d.y+=d.v;d.ph+=.02;d.x+=Math.sin(d.ph)*.5+pSlant*1.5;if(d.y>h)Object.assign(d,newDrop(false));if(d.x>w)d.x-=w;if(d.x<0)d.x+=w}
+      pctx.globalAlpha=.45+d.r/6;pctx.beginPath();pctx.arc(d.x,d.y,d.r,0,7);pctx.fill()}
+    pctx.globalAlpha=1}}
+function loopPrecip(){drawPrecip(true);pRaf=requestAnimationFrame(loopPrecip)}
+function setPrecip(mode,int,wind){
+  const key=(mode||'')+'|'+int+'|'+Math.round(wind/5);if(key===setPrecip.k)return;setPrecip.k=key;
+  cancelAnimationFrame(pRaf);pMode=mode||null;pSlant=Math.min(.6,wind/70);pc.width=innerWidth;pc.height=innerHeight;drops=[];
+  if(!pMode){pctx.clearRect(0,0,pc.width,pc.height);return}
+  for(let k=0,n=Math.round((pMode==='rain'?160+420*int:90+260*int)*innerWidth/1400);k<n;k++)drops.push(newDrop(true));
+  if(RM.matches){drawPrecip(false);return}
+  pRaf=requestAnimationFrame(loopPrecip)}
+let boltT=0;
+function setBolt(on){if(on===setBolt.on)return;setBolt.on=on;clearTimeout(boltT);if(!on||RM.matches)return;
+  const go=()=>{const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');boltT=setTimeout(go,5000+Math.random()*11000)};
+  boltT=setTimeout(go,2500)}
+
+let cloudKey='';
+function updateScene(st){
+  const cov=st.cov,P=palette(st.e,cov.k,cov.dark||0),E=st.sunE!=null?st.sunE:st.e,qa=(sel,a,v)=>document.querySelectorAll(sel).forEach(n=>n.setAttribute(a,v));
+  $('sky').style.background=`linear-gradient(${rgb(P.top)} 0%,${rgb(P.mid)} 38%,${rgb(P.hor)} 62%,${rgb(mixc(P.hor,P.haze,.5))} 100%)`;
+  const night=clamp(-st.e*3,0,1),dayish=st.e>-.08,gold=clamp(1-Math.abs(st.e-.06)/.22,0,1);
+  $('stars').style.opacity=(clamp(-st.e*2.2-.1,0,1)*(1-cov.c*.95)).toFixed(3);
+  /* zon */
+  const sx=300+1000*st.p,sy=Math.max(470-E*380,40);
+  $('sunG').setAttribute('transform',`translate(${sx.toFixed(0)} ${sy.toFixed(0)})`);
+  $('sunG').style.opacity=(clamp((st.e+.08)*8,0,1)*(1-cov.c*.9)).toFixed(3);
+  qa('#sunsvg .sgl','stop-color',rgb(P.glow));
+  /* maan met schijngestalte */
+  const mn=moon(Date.now()),waxing=/Wassende|Eerste/.test(mn.name);
+  $('moonG').setAttribute('transform','translate(1180 210)');
+  $('moonG').style.opacity=(night*(1-cov.c*.95)*(mn.ill<3?0:1)).toFixed(3);
+  $('moonSh').setAttribute('cx',((waxing?-1:1)*50*mn.ill/100).toFixed(1));$('moonSh').setAttribute('fill',rgb(P.top));
+  /* licht op de bergen: tegenlicht bij lage zon, maanlicht 's nachts */
+  const light=dayish?(gold*.85+(st.e>0?.18:0))*(1-cov.c*.8):night*.12*(1-cov.c),litCol=dayish?P.glow:[170,190,255];
+  $('lit').setAttribute('cx',dayish?sx:1180);$('lit').setAttribute('cy',dayish?sy:210);
+  qa('#mtn .litc','stop-color',rgb(litCol));
+  const LITW=[.5,.4,.26,.14,.05];
+  document.querySelectorAll('#mtn .litl').forEach(p=>p.setAttribute('opacity',(light*LITW[+p.dataset.l]).toFixed(3)));
+  document.querySelectorAll('#mtn .rim').forEach(p=>{p.setAttribute('stroke',rgb(litCol));p.setAttribute('opacity',(light*.5*(1-p.dataset.l*.18)).toFixed(3))});
+  /* luchtperspectief: verre ketens lichter en blauwer/nevelig, voorgrond donker */
+  LAYERS.forEach((l,i)=>{$(`g${i}a`).setAttribute('stop-color',rgb(mixc(P.mtn,P.haze,l.f)));
+    $(`g${i}b`).setAttribute('stop-color',rgb(i===4?mixc(P.mtn,[0,0,0],.3):mixc(P.mtn,P.haze,Math.min(1,l.f+.16+cov.f*.2))))});
+  /* sneeuwkappen bij sneeuw of vorst */
+  qa('#mtn .snc','stop-color',rgb(mixc(mixc([245,248,252],P.glow,gold*.45),P.mtn,1-clamp((st.e+.3)/.5,.25,1))));
+  const SNW=[.7,.85,.55];document.querySelectorAll('#mtn .snowcap').forEach(p=>p.setAttribute('opacity',st.snow?SNW[+p.dataset.l]:0));
+  /* dalnevel, dikker bij mist en regen */
+  qa('#mtn .fogc','stop-color',rgb(mixc(P.haze,P.hor,.35)));
+  const FOGW=[.55,.5,.45,.4];document.querySelectorAll('#mtn .fogb').forEach(r=>r.setAttribute('opacity',(FOGW[+r.dataset.l]*(.35+cov.f*.9)).toFixed(3)));
+  /* wolken: dekking, kleur en lichtrichting (alleen herberekenen als er echt iets verandert) */
+  const c=cov.c;
+  $('cloudsHi').style.opacity=c?Math.min(1,.35+c*.55):0;$('cloudsLo').style.opacity=c?Math.min(1,.45+c*.6):0;
+  const key=[c,Math.round(st.e*50),cov.k,cov.dark||0,sx<800].join('|');
+  if(c&&key!==cloudKey){cloudKey=key;
+    const lit=mixc(P.cLit,P.glow,gold*.35*(1-cov.k)),sh=P.cShade;
+    [[0,c*.85],[1,c]].forEach(([i,cc])=>{const A=7,a0=.66-.42*cc;
+      $('cm'+i).setAttribute('values',`0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${A} ${(-A*a0).toFixed(3)}`);
+      $('ct'+i).setAttribute('values',[0,1,2].map(j=>{const row=[0,0,0,0,0];row[j]=((lit[j]-sh[j])/255).toFixed(3);row[4]=(sh[j]/255).toFixed(3);return row.join(' ')}).join(' ')+' 0 0 0 1 0');
+      $('dl'+i).setAttribute('azimuth',sx<800?215:325);$('dl'+i).setAttribute('elevation',st.e<.2?18:45)})}
+  setPrecip(cov.p,cov.i||0,st.wind||10);
+  setBolt(!!cov.bolt);
+  /* kleur van de glazen panelen */
+  document.body.className=cov.bolt||st.e<-.12?'warn':(st.snow||cov.k>=.6)?'frost':st.e<.22?'sunset':'heat';
+}
+function sceneIcon(st){const c=st.cov;
+  if(c.bolt)return ICONS.warn;if(c.p==='snow')return W_ICONS.snow;if(c.p==='rain')return W_ICONS.rain;if(c.f>=.8)return W_ICONS.fog;if(c.c>=.8)return W_ICONS.cloud;
+  if(st.e<-.08)return W_ICONS.moon;if(c.c>=.4)return W_ICONS.partly;if(st.e<.2)return ICONS.sunset;return W_ICONS.sun}
+function applyTheme(){const st=sceneState();updateScene(st);$('wxIcon').innerHTML=sceneIcon(st);$('theme').value=theme}
+$('theme').addEventListener('change',e=>{theme=e.target.value;save();applyTheme()});
+buildScene();
+let rsz=0;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{drawStars();setPrecip.k=null;applyTheme()},250)});
+
+const hash=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7);
+const cover=(name,kind,cls='')=>{const h=Math.abs(hash(name)),a=SPC[h%SPC.length],b=SPC[(h>>3)%SPC.length];
+  return `<i class="cv ${cls}${/artiest/i.test(kind||'')?' rnd':''}" style="background:linear-gradient(135deg,${a},${b===a?'#121212':b})">${esc(autoTag(name))}</i>`};
+const PLAY='<svg viewBox="0 0 16 16"><path d="M3 1.7v12.6a.7.7 0 0 0 1 .6l10.4-6.3a.7.7 0 0 0 0-1.2L4 1.1a.7.7 0 0 0-1 .6z"/></svg>';
+const LOUPE='<svg viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.8 4.8-1.4 1.4-4.8-4.8A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>';
+const link=(href,inner,cls='',lbl='')=>editing?`<span class="${cls}">${inner}</span>`:`<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener"${lbl?` aria-label="${esc(lbl)}"`:''}>${inner}</a>`;
+function spHTML(x,i){
+  const f=SP_FILTERS[spFilter];
+  const items=(x.items||[]).filter(it=>!f||f.includes((it.kind||'').toLowerCase()));
+  const lis=items.map(it=>`<li>${link(spLink(it),`${cover(it.name,it.kind)}<span class="tt">${esc(it.name)}<em>${esc(it.kind||'')}</em></span>`)}</li>`).join('');
+  const now=x.now||{name:'',sub:''},nowUrl=now.url?safeUrl(now.url):'https://open.spotify.com/search/'+encodeURIComponent((now.name+' '+now.sub).trim());
+  const chips=Object.keys(SP_FILTERS).map(k=>`<button type="button" data-chip="${k}" aria-pressed="${k===spFilter}">${k}</button>`).join('');
+  return `<div class="tile sp" data-i="${i}" draggable="${editing}"><div class="spi">
+   <div class="top">${SPLOGO.replace('<svg','<svg class="logo-s"')}<span class="nm">Spotify</span>
+    <form class="srch" data-spf>${LOUPE}<input type="search" placeholder="Wat wil je afspelen?" aria-label="Zoek op Spotify" ${editing?'disabled':''}>${editing?'':'<a href="https://open.spotify.com/search" target="_blank" rel="noopener">Zoek</a>'}</form>
+    ${editing?'':'<a class="open" href="https://open.spotify.com" target="_blank" rel="noopener">Open ›</a>'}</div>
+   <div class="chips">${chips}</div>
+   <ul>${lis||'<li class="none">Niets in deze categorie.</li>'}</ul>
+   ${now.name?`<div class="bar">${cover(now.sub||now.name,'')}<span class="tt"><span class="lbl">Verder luisteren</span>${esc(now.name)}<em>${esc(now.sub)}</em></span>${link(nowUrl,PLAY,'play','Verder luisteren in Spotify')}</div>`:''}
+  </div>
+  <span class="rs" data-rs="${i}" title="Sleep om groter of kleiner te maken" aria-hidden="true"></span><span class="sizetag"></span>
+  <button class="pen" type="button" data-pen="${i}" aria-label="Bewerk Spotify-blok">✎</button><button class="x" type="button" data-del="${i}" aria-label="Verwijder Spotify-blok">×</button></div>`;
+}
+
+/* surfcam-blok */
+let camStamp=Math.floor(Date.now()/60000),surf=null;
+const camSrc=()=>CAM.snap+'&t='+camStamp;
+const angDiff=(a,b)=>{const d=Math.abs(((+a-b)%360+360)%360);return d>180?360-d:d};
+function surfInfo(){
+  const m=surf.m,f=surf.f,h=+m.wave_height,per=+m.wave_period,ws=+f.wind_speed_10m,wd=+f.wind_direction_10m,d=angDiff(wd,315);
+  let s=5;
+  if(h<.3)s-=4;else if(h<.6)s-=1;else if(h<=1.8)s+=2;else if(h<=2.5)s+=1;else if(h>3.5)s-=2;
+  if(per>=11)s+=2;else if(per>=8)s+=1;else if(per<6)s-=1;
+  if(ws<8)s+=1;else if(d<=50)s+=ws<30?2:0;else if(d>=130)s-=ws>25?3:ws>12?2:1;else if(ws>25)s-=1;
+  s=Math.max(1,Math.min(10,s));
+  const wt=ws<8?'Windstil':d<=50?'Aflandig':d>=130?'Aanlandig':'Zijwind';
+  const lbl=s>=8?'Top surfweer':s>=6?'Goed surfweer':s>=4?'Redelijk':'Matig';
+  const water=+m.sea_surface_temperature,suit=water<15?'4/3 wetsuit':water<18?'3/2 wetsuit':water<21?'shorty':'boardshort';
+  let tip=h<.3?'Vrijwel vlak':h>3?'Groot: alleen voor ervaren surfers':d>=130&&ws>12?'Aanlandige wind, rommelige golven':s>=6?'Mooie lijnen, pak je board!':'Prima voor beginners';
+  if(+f.is_day===0)tip='Donker in Muizenberg · '+tip.toLowerCase();
+  return{s,wt,lbl,suit,tip,h,per,ws,wd,water}}
+function surfHTML(){
+  if(surf===null)return '<div class="sline"><b>Surf Muizenberg</b><span>Surfcondities laden…</span></div>';
+  if(!surf)return '<div class="sline"><b>Surf Muizenberg</b><span>Surfcondities nu niet beschikbaar</span></div>';
+  const v=surfInfo(),cls=v.s>=6?'':v.s>=4?' mid':' low';
+  return `<div class="sline"><span class="sscore${cls}">${v.s}/10</span><b>${v.lbl}</b><span>${esc(v.tip)} · ${v.suit}</span></div>
+  <div class="sstats"><div><b>${f1(v.h)} m</b><span>Golven</span></div><div><b>${r0(v.per)} s</b><span>Periode</span></div><div><b>${r0(v.ws)} km/u</b><span>${v.wt} ${dirName(v.wd)}</span></div>
+   <div><b>${dirName(surf.m.swell_wave_direction)}</b><span>Swell uit</span></div><div><b>${r0(v.water)}°</b><span>Water</span></div><div><b>${r0(surf.f.temperature_2m)}°</b><span>Lucht</span></div></div>`}
+function camHTML(x,i){
+  return `<div class="tile cam" data-i="${i}" draggable="${editing}">
+  ${link(CAM.page,`<img src="${camSrc()}" alt="Webcambeeld van Muizenberg beach" onerror="this.parentNode.classList.add('err')" onload="this.parentNode.classList.remove('err')"><span class="badge"><i></i>LIVE</span><span class="camt" data-camt></span><span class="camerr">Webcambeeld nu niet beschikbaar</span><span class="camplay">▶ Bekijk live video</span>`,'camimg','Open de live webcam van Muizenberg beach')}
+  <div class="surf" data-surf>${surfHTML()}</div>
+  <span class="rs" data-rs="${i}" title="Sleep om groter of kleiner te maken" aria-hidden="true"></span><span class="sizetag"></span>
+  <button class="x" type="button" data-del="${i}" aria-label="Verwijder surfcam">×</button></div>`}
+const camTime=()=>{const t=new Date().toLocaleTimeString('nl-NL',{timeZone:CAM.tz,hour:'2-digit',minute:'2-digit'});document.querySelectorAll('[data-camt]').forEach(el=>{if(el.textContent!=='Kaapstad '+t)el.textContent='Kaapstad '+t})};
+async function loadSurf(){
+  const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  try{const [m,f]=await Promise.all([
+    get(`https://marine-api.open-meteo.com/v1/marine?latitude=${CAM.lat}&longitude=${CAM.lon}&current=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_period,swell_wave_direction,sea_surface_temperature&timezone=auto`),
+    get(`https://api.open-meteo.com/v1/forecast?latitude=${CAM.lat}&longitude=${CAM.lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,is_day&wind_speed_unit=kmh&timezone=auto`)]);
+    surf={m:m.current,f:f.current}}catch(e){if(!surf)surf=false}
+  document.querySelectorAll('[data-surf]').forEach(el=>el.innerHTML=surfHTML());
+}
+/* camerabeeld elke minuut verversen (eerst laden, dan wisselen: geen flikkering) */
+setInterval(()=>{if(document.hidden)return;const imgs=document.querySelectorAll('.cam img');if(!imgs.length)return;
+  camStamp=Math.floor(Date.now()/60000);const src=camSrc(),pre=new Image();
+  pre.onload=()=>document.querySelectorAll('.cam img').forEach(im=>{im.src=src});pre.src=src},60000);
+
+/* F1-blok */
+let f1d=null,f1LiveKey='',f1View='auto';
+/* niet opnieuw tekenen terwijl de tracker op volledig scherm staat */
+const f1Busy=()=>!!document.querySelector('.tile.f1.big');
+try{f1d=JSON.parse(localStorage.getItem(KEY+'.f1data'))}catch(e){}
+const F1S=[['FirstPractice','VT1',60],['SecondPractice','VT2',60],['ThirdPractice','VT3',60],['SprintQualifying','Sprintkwalificatie',45],['Sprint','Sprint',60],['Qualifying','Kwalificatie',60]];
+const TEAMC={mercedes:'#27f4d2',red_bull:'#3671c6',ferrari:'#e8002d',mclaren:'#ff8000',aston_martin:'#229971',alpine:'#ff87bc',williams:'#64c4ff',rb:'#6692ff',sauber:'#52e252',audi:'#ff2d00',haas:'#b6babd',cadillac:'#c9a24a'};
+function f1Sessions(){const r=f1d&&f1d.race;if(!r)return[];
+  const s=F1S.filter(([k])=>r[k]&&r[k].time).map(([k,n,d])=>({n,t:new Date(r[k].date+'T'+r[k].time),d}));
+  if(r.time)s.push({n:'Race',t:new Date(r.date+'T'+r.time),d:150});return s.sort((a,b)=>a.t-b.t)}
+function f1Live(){const now=Date.now();return f1Sessions().find(s=>now>=+s.t-5*6e4&&now<=+s.t+s.d*6e4)||null}
+const f1When=t=>t.toLocaleString('nl-NL',{weekday:'short',hour:'2-digit',minute:'2-digit'});
+function f1Count(t){let m=Math.round((+t-Date.now())/6e4);if(m<=0)return 'begint nu';const d=Math.floor(m/1440),h=Math.floor(m%1440/60);m%=60;
+  return 'over '+(d?`${d} d ${h} u`:h?`${h} u ${String(m).padStart(2,'0')} min`:`${m} min`)}
+function f1Info(){
+  if(f1d===null)return '<p class="f1none">F1-gegevens laden…</p>';
+  if(!f1d)return '<p class="f1none">F1-gegevens nu niet beschikbaar.</p>';
+  const r=f1d.race,ss=f1Sessions(),now=Date.now(),next=ss.find(s=>+s.t>now);
+  let left='';
+  if(!r)left='<div class="f1next"><span>Seizoen</span><b>Afgelopen</b><em>Tot volgend jaar!</em></div>';
+  else{left=`<div class="f1next"><span>${esc(r.raceName.replace('Grand Prix','GP'))} · ${esc(r.Circuit.Location.locality)}</span>
+     <b>${next?esc(next.n):'Afgelopen'}</b><em data-f1cd="${next?+next.t:''}">${next?f1Count(next.t):'Tot de volgende race!'}</em></div>
+    <ul class="f1ses">${ss.map(s=>`<li class="${+s.t+s.d*6e4<now?'done':''}${next&&s===next?' nx':''}"><span>${esc(s.n)}</span><span>${f1When(s.t)}</span></li>`).join('')}</ul>`}
+  const st=(f1d.standings||[]).slice(0,10).map(d=>`<li><i>${d.position}</i><span class="tm" style="background:${TEAMC[d.Constructors?.[0]?.constructorId]||'#777'}"></span><span class="nm">${esc(d.Driver.familyName)}</span><b>${d.points}</b></li>`).join('');
+  return `<div class="f1l">${left}</div>${st?`<div class="f1r"><div class="f1h">Stand na ronde ${esc(f1d.round||'')}</div><ol class="f1st">${st}</ol></div>`:''}`}
+function f1HTML(x,i){
+  const live=f1Live(),showT=!editing&&(f1View==='tracker'||(f1View==='auto'&&!!live));
+  return `<div class="tile f1${live?' live':''}" data-i="${i}" draggable="${editing}">
+  <div class="f1top"><span class="f1logo">F1</span><b class="f1t">${live?`<span class="f1dot"></span>LIVE · ${esc(live.n)}`:'Formule 1'}</b>
+   ${editing?'':`<div class="f1btns"><button type="button" data-f1v="${showT?'info':'tracker'}">${showT?'Info':'Tracker'}</button><button type="button" data-f1big title="Tracker op groot scherm" aria-label="F1 Live Tracker op groot scherm">⛶</button><button type="button" class="f1x" data-f1close aria-label="Groot scherm sluiten">✕ Sluiten</button><a href="${F1.official}" target="_blank" rel="noopener" title="Officiële F1 live timing">F1.com ↗</a></div>`}</div>
+  ${showT?`<div class="f1body"><iframe src="${F1.tracker}" title="F1 Live Tracker" allow="fullscreen; autoplay" allowfullscreen></iframe></div>`
+    :`<div class="f1body info" ${editing?'':'data-f1big title="Klik: F1 Live Tracker op volledig scherm"'}>${f1Info()}</div>`}
+  <span class="rs" data-rs="${i}" title="Sleep om groter of kleiner te maken" aria-hidden="true"></span><span class="sizetag"></span>
+  <button class="x" type="button" data-del="${i}" aria-label="Verwijder F1-blok">×</button></div>`}
+async function loadF1(){
+  const get=u=>fetch(F1.api+u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  try{const [n,s]=await Promise.all([get('next.json'),get('driverStandings.json')]);
+    const L=s.MRData.StandingsTable.StandingsLists[0]||{};
+    f1d={race:n.MRData.RaceTable.Races[0]||null,standings:L.DriverStandings||[],round:L.round||'',at:Date.now()};
+    try{localStorage.setItem(KEY+'.f1data',JSON.stringify(f1d))}catch(e){}
+  }catch(e){if(!f1d)f1d=false}
+  f1LiveKey='';f1Tick();
+  if(document.querySelector('.tile.f1')&&!document.querySelector('.f1body iframe')&&!f1Busy())render();
+}
+/* elke seconde: aftellen bijwerken; begint/eindigt een sessie, dan het blok omzetten */
+function f1Tick(){
+  document.querySelectorAll('[data-f1cd]').forEach(el=>{if(el.dataset.f1cd)el.textContent=f1Count(new Date(+el.dataset.f1cd))});
+  const lv=f1Live(),k=lv?lv.n+lv.t:'-';
+  if(k!==f1LiveKey&&!f1Busy()){const first=f1LiveKey==='';f1LiveKey=k;if(!first&&f1View==='auto'&&document.querySelector('.tile.f1'))render()}}
+/* groot scherm: de tracker uit de tegel vult het hele venster (zonder herladen), en waar de browser het toestaat ook echt volledig scherm. Esc of ✕ = terug */
+function openF1Big(){
+  if(!document.querySelector('.f1body iframe')){f1View='tracker';render()}
+  const tile=document.querySelector('.tile.f1');if(!tile)return;
+  tile.classList.add('big');document.body.classList.add('f1open');fitF1();
+  if(tile.requestFullscreen)tile.requestFullscreen().catch(()=>{})}
+function closeF1Big(){
+  const tile=document.querySelector('.tile.f1.big');if(!tile)return;
+  tile.classList.remove('big');document.body.classList.remove('f1open');
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  fitF1()}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)closeF1Big()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&f1Busy())closeF1Big()});
+
+/* rastermaat bijhouden zodat blokken altijd vierkante cellen beslaan */
+let cols=1,cell=110,gapPx=12;
+function layout(){
+  const g=$('grid'),cs=getComputedStyle(g),tr=cs.gridTemplateColumns.split(' ').filter(Boolean);
+  cols=tr.length||1;cell=parseFloat(tr[0])||110;gapPx=parseFloat(cs.columnGap)||12;
+  g.style.setProperty('--cell',cell+'px');
+  g.querySelectorAll('.tile.sp,.tile.cam,.tile.f1').forEach(el=>{const x=pages[cur].tiles[+el.dataset.i];if(!x)return;
+    el.style.gridColumn='span '+Math.min(x.w||3,cols);el.style.gridRow='span '+(x.h||3)});
+  fitF1();
+}
+/* tracker draait op bureaubladbreedte (960px) en wordt passend verkleind, zodat de baankaart in de tegel zichtbaar is */
+function fitF1(){
+  document.querySelectorAll('.f1body iframe').forEach(fr=>{
+    if(fr.closest('.big')){fr.style.width=fr.style.height='100%';fr.style.transform='';return}
+    const b=fr.parentNode,w=b.clientWidth,h=b.clientHeight;if(!w||!h)return;const s=Math.min(1,w/960);
+    fr.style.width=(w/s)+'px';fr.style.height=(h/s)+'px';fr.style.transform=s<1?`scale(${s})`:''});
+}
+const gridRO=new ResizeObserver(()=>layout());gridRO.observe($('grid'));
+addEventListener('resize',()=>{if(f1Busy())fitF1()});
+
+/* groter/kleiner slepen */
+let rsState=null;
+$('grid').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-rs]');if(!h)return;
+  e.preventDefault();e.stopPropagation();const el=h.closest('.tile'),r=el.getBoundingClientRect();
+  rsState={i:+h.dataset.rs,el,left:r.left,top:r.top};el.classList.add('resizing');h.setPointerCapture(e.pointerId);moveRs(e)});
+function moveRs(e){if(!rsState)return;const x=pages[cur].tiles[rsState.i],step=cell+gapPx;
+  x.w=Math.max(1,Math.min(cols,Math.round((e.clientX-rsState.left+gapPx)/step)));
+  x.h=Math.max(1,Math.min(6,Math.round((e.clientY-rsState.top+gapPx)/step)));
+  rsState.el.style.gridColumn='span '+x.w;rsState.el.style.gridRow='span '+x.h;
+  rsState.el.querySelector('.sizetag').textContent=x.w+' × '+x.h}
+$('grid').addEventListener('pointermove',moveRs);
+const endRs=()=>{if(!rsState)return;rsState.el.classList.remove('resizing');rsState=null;save();render()};
+$('grid').addEventListener('pointerup',endRs);$('grid').addEventListener('pointercancel',endRs);
+$('grid').addEventListener('mousedown',e=>{if(e.target.closest('[data-rs]'))e.preventDefault()});
+function tileHTML(x,i){
+  if(x.type==='spotify')return spHTML(x,i);
+  if(x.type==='cam')return camHTML(x,i);
+  if(x.type==='f1')return f1HTML(x,i);
+  const inner=`<b>${esc(x.tag||autoTag(x.name))}</b><small>${esc(x.name)}</small>`,cls=`tile${isLight(x.color)?' light':''}`,st=`background:${esc(x.color)}`;
+  if(i<0)return `<div class="${cls}" style="${st}">${inner}</div>`;
+  if(editing)return `<div class="${cls}" style="${st}" data-i="${i}" draggable="true" tabindex="0">${inner}<button class="pen" type="button" data-pen="${i}" aria-label="Bewerk ${esc(x.name)}">✎</button><button class="x" type="button" data-del="${i}" aria-label="Verwijder ${esc(x.name)}">×</button></div>`;
+  return `<a class="${cls}" style="${st}" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener" title="${esc(x.url)}">${inner}</a>`;
+}
+
+function render(){
+  $('tabs').innerHTML=pages.map((p,i)=>`<button class="tab" role="tab" type="button" aria-selected="${i===cur}" data-tab="${i}">${esc(p.name)}</button>`).join('');
+  const p=pages[cur],q=$('q').value.trim().toLowerCase();
+  $('title').textContent=p.name;
+  const list=p.tiles.map((x,i)=>[x,i]).filter(([x])=>!q||x.type||x.name.toLowerCase().includes(q)||(x.url||'').toLowerCase().includes(q));
+  let h=list.map(([x,i])=>tileHTML(x,i)).join('');
+  if(editing&&!q)h+=`<button class="tile add" type="button" id="addTile"><b>+</b>Tegel toevoegen</button>`;
+  if(!h)h=`<div class="empty">${q?'Geen tegel gevonden. Klik op Google om op het web te zoeken.':'Nog geen tegels. Klik op Bewerken om er een toe te voegen.'}</div>`;
+  $('grid').innerHTML=h;
+  $('grid').classList.toggle('edit',editing);
+  $('editTools').hidden=!editing;
+  $('editBtn').textContent=editing?'Klaar':'Bewerken';
+  $('editBtn').classList.toggle('primary',editing);
+  const v=$('q').value.trim();$('gLink').href=v?'https://www.google.com/search?q='+encodeURIComponent(v):'https://www.google.com';
+  layout();camTime();
+  $('note').textContent=editing?'Bewerkmodus: tik op een tegel of ✎ om aan te passen, × om te verwijderen, sleep om te verplaatsen. Klik op "Klaar" als je klaar bent.':'Tip: sla je wachtwoorden op in je browser of wachtwoordmanager, dan log je met één klik in.';
+}
+
+/* in bewerkmodus nooit een site openen */
+document.addEventListener('click',e=>{if(editing&&e.target.closest('#grid a')){e.preventDefault();e.stopPropagation()}},true);
+
+/* tegel-dialoog */
+function drawSw(){$('sw').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Kleur ${c}" aria-pressed="${c===pick}"></button>`).join('');drawPrev()}
+function drawPrev(){const n=$('fName').value||'Naam';$('prev').innerHTML=tileHTML({name:n,url:'',color:pick,tag:$('fTag').value||autoTag(n)},-1)}
+function openTile(i){
+  const x=i>=0?pages[cur].tiles[i]:{name:'',url:'',color:COLORS[0],tag:''};
+  if(x.type==='spotify'){openSp(i);return}
+  if(x.type==='cam'||x.type==='f1')return;
+  editIdx=i;$('tileH').textContent=i>=0?'Tegel bewerken':'Tegel toevoegen';
+  $('fName').value=x.name;$('fUrl').value=x.url;$('fTag').value=x.tag;pick=x.color;drawSw();$('tileDlg').showModal();
+}
+$('sw').addEventListener('click',e=>{const c=e.target.dataset.c;if(c){pick=c;drawSw()}});
+['fName','fTag'].forEach(id=>$(id).addEventListener('input',drawPrev));
+$('tileCancel').onclick=()=>$('tileDlg').close();
+$('tileForm').addEventListener('submit',e=>{e.preventDefault();
+  const x={name:$('fName').value.trim(),url:fixUrl($('fUrl').value),color:pick,tag:$('fTag').value.trim()};
+  if(editIdx>=0)pages[cur].tiles[editIdx]=x;else pages[cur].tiles.push(x);
+  save();$('tileDlg').close();render();});
+
+/* Spotify-dialoog */
+function openSp(i){spIdx=i;const nw=pages[cur].tiles[i].now||{};$('nwName').value=nw.name||'';$('nwSub').value=nw.sub||'';$('nwUrl').value=nw.url||'';$('spTxt').value=(pages[cur].tiles[i].items||[]).map(it=>[it.name,it.kind||'',it.url||''].join(' | ')).join('\n');$('spDlg').showModal()}
+$('spCancel').onclick=()=>$('spDlg').close();
+$('spForm').addEventListener('submit',e=>{e.preventDefault();
+  pages[cur].tiles[spIdx].now={name:$('nwName').value.trim(),sub:$('nwSub').value.trim(),url:fixUrl($('nwUrl').value)};
+  pages[cur].tiles[spIdx].items=$('spTxt').value.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(a=>a[0]).map(([name,kind,url])=>({name,kind:kind||'',url:fixUrl(url)}));
+  save();$('spDlg').close();render();});
+$('grid').addEventListener('input',e=>{const f=e.target.closest('[data-spf]');if(f){const v=e.target.value.trim();f.querySelector('a').href='https://open.spotify.com/search'+(v?'/'+encodeURIComponent(v):'')}});
+/* Enter in het Spotify-zoekveld opent direct de zoekresultaten */
+$('grid').addEventListener('submit',e=>{const f=e.target.closest('[data-spf]');if(!f)return;e.preventDefault();if(editing)return;
+  const v=f.querySelector('input').value.trim();window.open('https://open.spotify.com/search'+(v?'/'+encodeURIComponent(v):''),'_blank','noopener')});
+
+/* vraag-dialoog */
+let askCb=null;
+function ask(title,text,withInput,val,cb){$('askH').textContent=title;$('askP').textContent=text;$('askL').hidden=!withInput;$('askIn').value=val||'';askCb=cb;$('askDlg').showModal();if(withInput)$('askIn').focus()}
+$('askNo').onclick=()=>$('askDlg').close();
+$('askForm').addEventListener('submit',e=>{e.preventDefault();const v=$('askIn').value.trim();$('askDlg').close();askCb&&askCb(v)});
+
+/* klikken in raster */
+$('grid').addEventListener('click',e=>{
+  if(e.target.closest('#addTile')){openTile(-1);return}
+  const chip=e.target.closest('[data-chip]');if(chip&&!editing){spFilter=chip.dataset.chip;render();return}
+  const f1v=e.target.closest('[data-f1v]');if(f1v&&!editing){const want=f1v.dataset.f1v;f1View=want===(f1Live()?'tracker':'info')?'auto':want;render();return}
+  if(e.target.closest('[data-f1close]')){closeF1Big();return}
+  if(e.target.closest('[data-f1big]')&&!editing){openF1Big();return}
+  if(!editing)return;
+  const pen=e.target.closest('[data-pen]'),del=e.target.closest('[data-del]'),tile=e.target.closest('.tile[data-i]');
+  if(del){const i=+del.dataset.del,n=pages[cur].tiles[i].name;ask('Verwijderen?',`"${n}" wordt verwijderd.`,false,'',()=>{pages[cur].tiles.splice(i,1);save();render()});return}
+  if(pen){openTile(+pen.dataset.pen);return}
+  if(tile)openTile(+tile.dataset.i);
+});
+$('grid').addEventListener('keydown',e=>{const tile=e.target.closest('.tile[data-i]');if(editing&&tile&&e.target===tile&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openTile(+tile.dataset.i)}});
+/* slepen */
+$('grid').addEventListener('dragstart',e=>{if(rsState||e.target.closest&&e.target.closest('[data-rs]')){e.preventDefault();return}const el=e.target.closest('.tile[data-i]');if(!editing||!el)return;dragFrom=+el.dataset.i;el.classList.add('drag');try{e.dataTransfer.setData('text/plain','x')}catch(_){}});
+$('grid').addEventListener('dragover',e=>{if(dragFrom>=0)e.preventDefault()});
+$('grid').addEventListener('drop',e=>{e.preventDefault();if(dragFrom<0)return;const el=e.target.closest('.tile[data-i]');
+  const arr=pages[cur].tiles,to=el?+el.dataset.i:arr.length-1,[m]=arr.splice(dragFrom,1);arr.splice(to,0,m);dragFrom=-1;save();render()});
+$('grid').addEventListener('dragend',()=>{if(dragFrom>=0){dragFrom=-1;render()}});
+
+/* tabs en knoppen */
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){cur=+b.dataset.tab;$('q').value='';save();render()}});
+$('editBtn').onclick=()=>{editing=!editing;render()};
+$('q').addEventListener('input',render);
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();$('q').focus()}});
+$('addSp').onclick=()=>{pages[cur].tiles.unshift(spWidget());save();render()};
+$('addCam').onclick=()=>{pages[cur].tiles.unshift(camWidget());save();render()};
+$('addF1').onclick=()=>{pages[cur].tiles.unshift(f1Widget());save();render()};
+$('addTab').onclick=()=>ask('Nieuwe pagina','Geef de pagina een naam.',true,'',v=>{if(!v)return;pages.push({name:v,tiles:[]});cur=pages.length-1;save();render()});
+$('renTab').onclick=()=>ask('Pagina hernoemen','Nieuwe naam:',true,pages[cur].name,v=>{if(!v)return;pages[cur].name=v;save();render()});
+$('delTab').onclick=()=>{if(pages.length<2){ask('Kan niet','Je hebt minstens één pagina nodig.',false,'',null);return}
+  ask('Pagina verwijderen?',`"${pages[cur].name}" en alle tegels erop worden verwijderd.`,false,'',()=>{pages.splice(cur,1);cur=0;save();render()})};
+$('reset').onclick=()=>ask('Standaard herstellen?','Al je eigen wijzigingen gaan verloren.',false,'',()=>{pages=clone(DEFAULT);cur=0;save();render()});
+$('backup').onclick=()=>{$('bkTxt').value=JSON.stringify(pages);$('bkMsg').textContent='';$('bkDlg').showModal()};
+$('bkClose').onclick=()=>$('bkDlg').close();
+$('bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('bkTxt').value);$('bkMsg').textContent='Gekopieerd.'}catch(e){$('bkTxt').select();$('bkMsg').textContent='Kopiëren lukte niet automatisch; de tekst is geselecteerd, druk op Ctrl+C.'}};
+const cleanTile=x=>x&&x.type==='f1'?{type:'f1',name:'Formule 1',w:Math.max(1,Math.min(8,+x.w||4)),h:Math.max(1,Math.min(6,+x.h||3))}
+  :x&&x.type==='cam'?{type:'cam',name:'Surfcam Muizenberg',w:Math.max(1,Math.min(8,+x.w||4)),h:Math.max(1,Math.min(6,+x.h||3))}
+  :x&&x.type==='spotify'?{type:'spotify',name:'Spotify',w:Math.max(1,Math.min(8,+x.w||3)),h:Math.max(1,Math.min(6,+x.h||3)),now:{name:String(x.now?.name||''),sub:String(x.now?.sub||''),url:fixUrl(x.now?.url)},items:(Array.isArray(x.items)?x.items:[]).map(it=>({name:String(it.name||''),kind:String(it.kind||''),url:fixUrl(it.url)}))}
+  :{name:String(x.name||''),url:fixUrl(String(x.url||'')),color:/^#[0-9a-f]{3,6}$/i.test(x.color)?x.color:COLORS[0],tag:String(x.tag||'').slice(0,4)};
+$('bkLoad').onclick=()=>{try{const d=JSON.parse($('bkTxt').value);if(!Array.isArray(d)||!d.every(p=>p&&typeof p.name==='string'&&Array.isArray(p.tiles)))throw 0;
+  pages=d.map(p=>({name:String(p.name),tiles:p.tiles.map(cleanTile)}));cur=0;save();render();$('bkMsg').textContent='Ingeladen.'}catch(e){$('bkMsg').textContent='Deze tekst klopt niet. Plak een volledige back-up.'}};
+
+/* weerplaatsen kiezen */
+let plChanged=false,plFound=[];
+function drawPl(){
+  $('plList').innerHTML=places.length?places.map((p,k)=>`<li><span>${esc(p.name)}${p.region?`<small>${esc(p.region)}</small>`:''}</span>${k?`<button class="btn" type="button" data-up="${k}" aria-label="${esc(p.name)} bovenaan zetten">↑</button>`:'<small>thema</small>'}<button class="btn" type="button" data-rm="${k}" aria-label="Verwijder ${esc(p.name)}">×</button></li>`).join(''):'<li><span>Nog geen plaatsen.</span></li>';
+  $('plRes').innerHTML=plFound.map((r,k)=>`<li><button class="btn plr" type="button" data-add="${k}">${esc(r.name)}<small>${esc(r.region)}</small></button></li>`).join('');
+  const full=places.length>=MAX_PLACES;$('plIn').disabled=$('plGo').disabled=full;$('plIn').placeholder=full?'Maximaal 4 plaatsen, haal er eerst een weg':'bijv. Leiden';
+}
+$('wxPlaces').onclick=()=>{plChanged=false;plFound=[];$('plIn').value='';$('plMsg').textContent='';drawPl();$('plDlg').showModal()};
+$('plList').addEventListener('click',e=>{const up=e.target.closest('[data-up]'),rm=e.target.closest('[data-rm]');
+  if(up){const [p]=places.splice(+up.dataset.up,1);places.unshift(p)}else if(rm)places.splice(+rm.dataset.rm,1);else return;
+  plChanged=true;$('plMsg').textContent='';drawPl()});
+$('plRes').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const r=plFound[+b.dataset.add];
+  if(places.length>=MAX_PLACES)$('plMsg').textContent='Je hebt al 4 plaatsen. Haal er eerst een weg.';
+  else if(places.some(p=>Math.abs(p.lat-r.lat)<.02&&Math.abs(p.lon-r.lon)<.02))$('plMsg').textContent=`${r.name} staat er al tussen.`;
+  else{places.push(r);plChanged=true;plFound=[];$('plIn').value='';$('plMsg').textContent=`${r.name} toegevoegd.`}
+  drawPl()});
+$('plForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('plIn').value.trim();
+  if(q.length<2){$('plMsg').textContent='Typ minstens 2 letters.';return}
+  $('plMsg').textContent='Zoeken…';
+  try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=nl&format=json`);if(!r.ok)throw 0;const j=await r.json();
+    plFound=(j.results||[]).map(x=>({name:String(x.name),lat:+(+x.latitude).toFixed(3),lon:+(+x.longitude).toFixed(3),region:[x.admin1,x.country].filter(Boolean).join(', ')}));
+    $('plMsg').textContent=plFound.length?'Kies een plaats:':'Niets gevonden. Probeer een andere schrijfwijze.'}
+  catch(err){plFound=[];$('plMsg').textContent='Zoeken lukt nu niet. Controleer je internetverbinding.'}
+  drawPl()});
+$('plClose').onclick=()=>$('plDlg').close();
+$('plDlg').addEventListener('close',()=>{if(!plChanged)return;plChanged=false;savePlaces();wData=null;wOk=false;
+  try{localStorage.removeItem(KEY+'.wx3')}catch(e){}drawWx();applyTheme();loadWx()});
+
+/* klok en begroeting */
+function tick(){const d=new Date(),h=d.getHours(),hm=d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+  if($('clock').textContent!==hm)$('clock').textContent=hm;
+  $('greet').textContent=h<6?'Goedenacht':h<12?'Goedemorgen':h<18?'Goedemiddag':'Goedenavond';
+  const ds=d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('date').textContent=ds[0].toUpperCase()+ds.slice(1);
+  camTime();f1Tick();
+  /* elke minuut: zon/maan laten meeschuiven in het landschap */
+  const mk=d.getHours()*60+d.getMinutes();if(mk!==tick.m){if(tick.m!==undefined)applyTheme();tick.m=mk}}
+tick();setInterval(tick,1000);
+
+applyTheme();render();drawWx();loadWx();loadSurf();loadF1();setInterval(()=>{loadWx();loadSurf()},15*60*1000);setInterval(loadF1,30*60*1000);
+}
+</script>
+</body>
+</html>
