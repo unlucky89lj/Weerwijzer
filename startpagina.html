@@ -166,17 +166,15 @@ a.tile:hover{transform:translateY(-3px)}
 .tile.cam{background:#0b1016;padding:0;flex-direction:column;align-items:stretch;justify-content:stretch;gap:0;text-align:start;container-type:size;overflow:hidden}
 .cam b{font-size:13px;line-height:1.2}
 .cam .camimg{position:relative;flex:1;min-height:0;display:block;overflow:hidden;background:#0b1016;color:#fff;text-decoration:none}
-.cam .camimg img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
-.cam a.camimg:hover img{transform:scale(1.03)}
-.cam .badge,.cam .camt,.cam .camplay{position:absolute;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}
+.cam .camimg iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0b1016}
+.edit .tile iframe{pointer-events:none}
+.cam .badge,.cam .camt{position:absolute;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;pointer-events:none}
+.cam .sline a{margin-inline-start:auto;flex:none;color:#a9b8c6;text-decoration:none;font-size:12px}
+.cam .sline a:hover,.cam .sline a:focus-visible{color:#fff}
 .cam .badge{left:8px;bottom:8px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center;gap:6px}
 .cam .badge i{width:7px;height:7px;border-radius:50%;background:#ff3b30;animation:pulse 1.6s infinite}
 .cam .camt{right:8px;top:8px}
 .cam .camt:empty{display:none}
-.cam .camplay{right:8px;bottom:8px;opacity:0;transition:opacity .2s}
-.cam a.camimg:hover .camplay,.cam a.camimg:focus-visible .camplay{opacity:1}
-.cam .camerr{display:none;position:absolute;inset:0;place-items:center;color:#b8c2cc;font-size:13px;text-align:center;padding:10px}
-.cam .camimg.err .camerr{display:grid}.cam .camimg.err img{visibility:hidden}
 .cam .surf{flex:none;padding:8px 10px 10px;display:grid;gap:6px;background:linear-gradient(#111d28,#0b1219);font-size:13px}
 .cam .sline{display:flex;align-items:center;gap:8px;line-height:1.2;white-space:nowrap}
 .cam .sline>b{flex:none}
@@ -373,12 +371,13 @@ const SP_ITEMS=[
  {name:'Crime Junkie',kind:'Podcast',url:''}];
 const SP_NOW={name:'Mysterious Death of: Rey Rivera',sub:'Crime Junkie',url:''};
 const spWidget=()=>({type:'spotify',name:'Spotify',w:3,h:3,now:{...SP_NOW},items:JSON.parse(JSON.stringify(SP_ITEMS))});
-/* surfcam Muizenberg: de live-speler mag alleen op de site van de surfshop draaien, daarom het camerabeeld (ververst elke minuut) + klik naar live video */
-const CAM={page:'https://thecornersurfshop.com/muizenberg-beach-webcam/',snap:'https://g2.ipcamlive.com/player/snapshot.php?alias=cornersurfshop',lat:-34.108,lon:18.47,tz:'Africa/Johannesburg'};
-const camWidget=()=>({type:'cam',name:'Surfcam Muizenberg',w:4,h:3});
+/* surfcam Fish Hoek: Fish Hoek heeft geen eigen camera; surf-forecast.com toont de YouTube-livestream van Muizenberg Wave Watchers (False Bay).
+   Ingesloten via het live-adres van het kanaal, zodat een herstarte stream vanzelf de nieuwe video toont. Surfdata en score zijn voor Fish Hoek (aflandig = WNW). */
+const CAM={page:'https://www.surf-forecast.com/breaks/Fish-Hoek/webcams/latest',live:'https://www.youtube.com/embed/live_stream?channel=UCf6fbt2V_PXTFtdg1fruTDA&autoplay=1&mute=1&playsinline=1&rel=0',spot:'Fish Hoek',lat:-34.1375,lon:18.4325,off:295,tz:'Africa/Johannesburg'};
+const camWidget=()=>({type:'cam',name:'Surfcam Fish Hoek',w:4,h:3});
 /* F1-blok: je eigen F1 Live Tracker (baankaart, timing; login via OpenF1) klein in de tegel tijdens een sessie,
    anders volgende race, sessietijden, aftellen en stand (Jolpica). ⛶ of klik zet de tracker op volledig scherm */
-const F1={tracker:'https://unlucky89lj.github.io/f1-live-tracker/',official:'https://www.formula1.com/en/timing/f1-live',api:'https://api.jolpi.ca/ergast/f1/current/'};
+const F1={tracker:'https://unlucky89lj.github.io/f1/',official:'https://www.formula1.com/en/timing/f1-live',api:'https://api.jolpi.ca/ergast/f1/current/'};
 const f1Widget=()=>({type:'f1',name:'Formule 1',w:4,h:3});
 const SP_FILTERS={Alles:null,Muziek:['playlist','album','nummer','artiest','mix'],Podcasts:['podcast','aflevering'],Luisterboeken:['luisterboek']};
 let spFilter='Alles';
@@ -761,11 +760,11 @@ function spHTML(x,i){
 }
 
 /* surfcam-blok */
-let camStamp=Math.floor(Date.now()/60000),surf=null;
-const camSrc=()=>CAM.snap+'&t='+camStamp;
+let surf=null;
+const camLink=()=>link(CAM.page,'surf-forecast ↗','','Open de surfvoorspelling en webcams van Fish Hoek');
 const angDiff=(a,b)=>{const d=Math.abs(((+a-b)%360+360)%360);return d>180?360-d:d};
 function surfInfo(){
-  const m=surf.m,f=surf.f,h=+m.wave_height,per=+m.wave_period,ws=+f.wind_speed_10m,wd=+f.wind_direction_10m,d=angDiff(wd,315);
+  const m=surf.m,f=surf.f,h=+m.wave_height,per=+m.wave_period,ws=+f.wind_speed_10m,wd=+f.wind_direction_10m,d=angDiff(wd,CAM.off);
   let s=5;
   if(h<.3)s-=4;else if(h<.6)s-=1;else if(h<=1.8)s+=2;else if(h<=2.5)s+=1;else if(h>3.5)s-=2;
   if(per>=11)s+=2;else if(per>=8)s+=1;else if(per<6)s-=1;
@@ -775,18 +774,18 @@ function surfInfo(){
   const lbl=s>=8?'Top surfweer':s>=6?'Goed surfweer':s>=4?'Redelijk':'Matig';
   const water=+m.sea_surface_temperature,suit=water<15?'4/3 wetsuit':water<18?'3/2 wetsuit':water<21?'shorty':'boardshort';
   let tip=h<.3?'Vrijwel vlak':h>3?'Groot: alleen voor ervaren surfers':d>=130&&ws>12?'Aanlandige wind, rommelige golven':s>=6?'Mooie lijnen, pak je board!':'Prima voor beginners';
-  if(+f.is_day===0)tip='Donker in Muizenberg · '+tip.toLowerCase();
+  if(+f.is_day===0)tip='Donker in '+CAM.spot+' · '+tip.toLowerCase();
   return{s,wt,lbl,suit,tip,h,per,ws,wd,water}}
 function surfHTML(){
-  if(surf===null)return '<div class="sline"><b>Surf Muizenberg</b><span>Surfcondities laden…</span></div>';
-  if(!surf)return '<div class="sline"><b>Surf Muizenberg</b><span>Surfcondities nu niet beschikbaar</span></div>';
+  if(surf===null)return `<div class="sline"><b>Surf ${CAM.spot}</b><span>Surfcondities laden…</span>${camLink()}</div>`;
+  if(!surf)return `<div class="sline"><b>Surf ${CAM.spot}</b><span>Surfcondities nu niet beschikbaar</span>${camLink()}</div>`;
   const v=surfInfo(),cls=v.s>=6?'':v.s>=4?' mid':' low';
-  return `<div class="sline"><span class="sscore${cls}">${v.s}/10</span><b>${v.lbl}</b><span>${esc(v.tip)} · ${v.suit}</span></div>
+  return `<div class="sline"><span class="sscore${cls}">${v.s}/10</span><b>${v.lbl}</b><span>${esc(v.tip)} · ${v.suit}</span>${camLink()}</div>
   <div class="sstats"><div><b>${f1(v.h)} m</b><span>Golven</span></div><div><b>${r0(v.per)} s</b><span>Periode</span></div><div><b>${r0(v.ws)} km/u</b><span>${v.wt} ${dirName(v.wd)}</span></div>
    <div><b>${dirName(surf.m.swell_wave_direction)}</b><span>Swell uit</span></div><div><b>${r0(v.water)}°</b><span>Water</span></div><div><b>${r0(surf.f.temperature_2m)}°</b><span>Lucht</span></div></div>`}
 function camHTML(x,i){
   return `<div class="tile cam" data-i="${i}" draggable="${editing}">
-  ${link(CAM.page,`<img src="${camSrc()}" alt="Webcambeeld van Muizenberg beach" onerror="this.parentNode.classList.add('err')" onload="this.parentNode.classList.remove('err')"><span class="badge"><i></i>LIVE</span><span class="camt" data-camt></span><span class="camerr">Webcambeeld nu niet beschikbaar</span><span class="camplay">▶ Bekijk live video</span>`,'camimg','Open de live webcam van Muizenberg beach')}
+  <div class="camimg"><iframe src="${document.hidden?'about:blank':CAM.live}" title="Live surfcam False Bay (Muizenberg Wave Watchers)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><span class="badge"><i></i>LIVE</span><span class="camt" data-camt></span></div>
   <div class="surf" data-surf>${surfHTML()}</div>
   <span class="rs" data-rs="${i}" title="Sleep om groter of kleiner te maken" aria-hidden="true"></span><span class="sizetag"></span>
   <button class="x" type="button" data-del="${i}" aria-label="Verwijder surfcam">×</button></div>`}
@@ -799,10 +798,8 @@ async function loadSurf(){
     surf={m:m.current,f:f.current}}catch(e){if(!surf)surf=false}
   document.querySelectorAll('[data-surf]').forEach(el=>el.innerHTML=surfHTML());
 }
-/* camerabeeld elke minuut verversen (eerst laden, dan wisselen: geen flikkering) */
-setInterval(()=>{if(document.hidden)return;const imgs=document.querySelectorAll('.cam img');if(!imgs.length)return;
-  camStamp=Math.floor(Date.now()/60000);const src=camSrc(),pre=new Image();
-  pre.onload=()=>document.querySelectorAll('.cam img').forEach(im=>{im.src=src});pre.src=src},60000);
+/* livestream stoppen als het tabblad verborgen is (scheelt data), weer starten als je terugkomt */
+document.addEventListener('visibilitychange',()=>document.querySelectorAll('.cam iframe').forEach(fr=>{const want=document.hidden?'about:blank':CAM.live;if(fr.getAttribute('src')!==want)fr.setAttribute('src',want)}));
 
 /* F1-blok */
 let f1d=null,f1LiveKey='',f1View='auto';
@@ -1006,7 +1003,7 @@ $('backup').onclick=()=>{$('bkTxt').value=JSON.stringify(pages);$('bkMsg').textC
 $('bkClose').onclick=()=>$('bkDlg').close();
 $('bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('bkTxt').value);$('bkMsg').textContent='Gekopieerd.'}catch(e){$('bkTxt').select();$('bkMsg').textContent='Kopiëren lukte niet automatisch; de tekst is geselecteerd, druk op Ctrl+C.'}};
 const cleanTile=x=>x&&x.type==='f1'?{type:'f1',name:'Formule 1',w:Math.max(1,Math.min(8,+x.w||4)),h:Math.max(1,Math.min(6,+x.h||3))}
-  :x&&x.type==='cam'?{type:'cam',name:'Surfcam Muizenberg',w:Math.max(1,Math.min(8,+x.w||4)),h:Math.max(1,Math.min(6,+x.h||3))}
+  :x&&x.type==='cam'?{type:'cam',name:'Surfcam Fish Hoek',w:Math.max(1,Math.min(8,+x.w||4)),h:Math.max(1,Math.min(6,+x.h||3))}
   :x&&x.type==='spotify'?{type:'spotify',name:'Spotify',w:Math.max(1,Math.min(8,+x.w||3)),h:Math.max(1,Math.min(6,+x.h||3)),now:{name:String(x.now?.name||''),sub:String(x.now?.sub||''),url:fixUrl(x.now?.url)},items:(Array.isArray(x.items)?x.items:[]).map(it=>({name:String(it.name||''),kind:String(it.kind||''),url:fixUrl(it.url)}))}
   :{name:String(x.name||''),url:fixUrl(String(x.url||'')),color:/^#[0-9a-f]{3,6}$/i.test(x.color)?x.color:COLORS[0],tag:String(x.tag||'').slice(0,4)};
 $('bkLoad').onclick=()=>{try{const d=JSON.parse($('bkTxt').value);if(!Array.isArray(d)||!d.every(p=>p&&typeof p.name==='string'&&Array.isArray(p.tiles)))throw 0;
