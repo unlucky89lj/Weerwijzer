@@ -1,7 +1,7 @@
-const C='weer-alarm-v15';
-const FILES=['./','./index.html','./plaatsen.js','./widget.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const C='weer-alarm-v16';
+const FILES=['./','./index.html','./plaatsen.js','./widget.js','./radar.html','./radar3d.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 // Bibliotheken en lettertype van buiten: eerst uit de cache, zodat de kaarten ook offline werken
-const LIBS=/^https:\/\/(unpkg\.com\/leaflet@|cdnjs\.cloudflare\.com\/ajax\/libs\/leaflet\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
+const LIBS=/^https:\/\/(unpkg\.com\/(leaflet|three)@|cdnjs\.cloudflare\.com\/ajax\/libs\/leaflet\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('weer-alarm-')&&n!==C).map(n=>caches.delete(n)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{
