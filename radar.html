@@ -68,6 +68,10 @@ button{cursor:pointer}
 #tSnd .w{display:none}#tSnd[aria-pressed=true] .w{display:inline}#tSnd[aria-pressed=true] .x{display:none}
 .leg i{display:block;width:170px;height:9px;border-radius:5px;margin:4px 0 2px;background:linear-gradient(90deg,rgba(170,157,121,.55),#cec086 22%,#88ddee,#36bae5,#0091ca,#005180)}
 .leg div{display:flex;justify-content:space-between}
+.lileg{display:flex;align-items:center;gap:6px;font-weight:500;margin-top:5px}
+.lileg s{width:9px;height:9px;border-radius:50%;background:#b6a4ff;box-shadow:0 0 6px 2px rgba(255,255,255,.7)}
+.noli .lileg{display:none}
+.licv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:420;transition:opacity .2s}
 .ringlab{color:#cfe6eb;font:700 11px/1 Archivo,sans-serif;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
 .homepin{width:16px;height:16px;border-radius:50%;background:var(--alarm);border:3px solid #fff;box-shadow:0 0 0 6px rgba(255,106,43,.25)}
 .leaflet-container{font:13px/1.4 Archivo,system-ui,sans-serif}
@@ -210,11 +214,12 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
       <div class="tools" role="toolbar" aria-label="Kaartopties">
         <button id="tBase" type="button" aria-pressed="false" aria-label="Satellietfoto"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg><span>Satellietfoto</span></button>
         <button id="tIr" type="button" aria-pressed="false" aria-label="Wolken (Meteosat)"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 18z"/></svg><span>Wolken (Meteosat)</span></button>
+        <button id="tLi" type="button" aria-pressed="true" aria-label="Bliksem"><svg viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6.5l-1.5 8.5 9-11.5H12z"/></svg><span>Bliksem (laatste 10 min)</span></button>
         <button id="tRing" type="button" aria-pressed="true" aria-label="Afstandsringen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg><span>Afstandsringen</span></button>
         <button id="tTilt" type="button" aria-pressed="false" aria-label="Schuine kijk"><svg viewBox="0 0 24 24"><path d="M7 5h10l4 14H3z"/><path d="M5 12h14M12 5v14"/></svg><span>Schuine kijk (3D-effect)</span></button>
         <button id="tSnd" type="button" aria-pressed="false" aria-label="Alarmgeluid"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg><span>Alarmgeluid</span></button>
       </div>
-      <div class="leg" aria-hidden="true">Neerslag (RainViewer)<i></i><div><span>zeer licht</span><span>licht</span><span>zwaarder</span></div></div>
+      <div class="leg" aria-hidden="true">Neerslag (RainViewer)<i></i><div><span>zeer licht</span><span>licht</span><span>zwaarder</span></div><b class="lileg"><s></s>bliksem, laatste 10 min (EUMETSAT)</b></div>
       <canvas id="globe" aria-label="3D-aarde met orkanen, tornado's, onweer, bosbranden, aardbevingen en tsunami"></canvas>
       <div class="tip" id="tip"></div>
       <div class="load3d" id="load3d">Aarde laden…</div>
@@ -225,6 +230,7 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
     <aside class="panel" id="panel" aria-label="Paneel">
       <div class="p-rad">
         <section class="box"><h2><span id="hname">Thuisbasis</span><small>Open-Meteo</small></h2><div id="now"><p class="note">Laden…</p></div></section>
+        <section class="box"><h2>Bliksem nu<small>EUMETSAT</small></h2><div id="libox"><p class="note">Laden…</p></div></section>
         <section class="box"><h2>Regen komende 2 uur<small>per kwartier</small></h2><div id="rain2"><p class="note">Laden…</p></div></section>
         <section class="box"><h2>Komende 24 uur<small>eigen inschatting</small></h2><ul class="risk" id="risk"><li><span class="lv">…</span><span>Laden…</span></li></ul>
           <p class="note">Rekent deze pagina zelf uit met Open-Meteo. Dit is geen officiële KNMI-waarschuwing.</p></section>
@@ -303,7 +309,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 /* thuisbasis: eigen keuze, anders de plek uit Weer & Alarm, anders Amsterdam */
 let home=store.get('radar-thuis',null);
 if(!home){const w=store.get('weer-alarm2',null);home=w&&isFinite(w.lat)&&isFinite(w.lon)?{n:w.n||'Thuis',lat:+w.lat,lon:+w.lon}:{n:'Amsterdam',lat:52.373,lon:4.89}}
-const opt=Object.assign({sat:false,ir:false,ring:true,tilt:false,snd:false,op:.8,spd:1},store.get('radar-opt',{}));
+const opt=Object.assign({sat:false,ir:false,ring:true,tilt:false,snd:false,li:true,op:.8,spd:1},store.get('radar-opt',{}));
 const saveOpt=()=>store.set('radar-opt',opt);
 
 setInterval(()=>{$('clk').textContent=new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})},1000);
@@ -371,6 +377,59 @@ $('op').value=opt.op;$('op').addEventListener('input',()=>{opt.op=+$('op').value
 document.addEventListener('keydown',e=>{if(document.body.classList.contains('m3d')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(e.key===' '){e.preventDefault();play()}else if(e.key==='ArrowRight'){stop();showFrame(cur+1)}else if(e.key==='ArrowLeft'){stop();showFrame(cur-1)}});
 
+/* ---------- bliksem van de laatste 10 minuten (Meteosat MTG, Lightning Imager via EUMETSAT) ---------- */
+/* Flitsende punten op een eigen tekenlaag boven de kaart; van dichtbij ook losse schichten. */
+let LI=[],liT=0,liRaf=0;
+const liCv=document.createElement('canvas');liCv.className='licv';map.getContainer().appendChild(liCv);
+const liX=liCv.getContext('2d');
+function liSize(){const c=map.getContainer(),r=Math.min(devicePixelRatio,2);liCv.width=c.clientWidth*r;liCv.height=c.clientHeight*r;liX.setTransform(r,0,0,r,0,0)}
+new ResizeObserver(liSize).observe(map.getContainer());liSize();
+map.on('zoomstart',()=>liCv.style.opacity=0);map.on('zoomend',()=>liCv.style.opacity=1);
+function loadLightning(){
+  const im=new Image();im.crossOrigin='anonymous';
+  im.onerror=()=>{LI=[];liInfo(false)};
+  im.onload=()=>{const W=2048,H=2048,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);
+    const p=x.getImageData(0,0,W,H).data;LI=[];
+    for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const i=(y*W+xx)*4;if(p[i+3]<30)continue;
+      LI.push({lat:80-160*(y+.5)/H,lon:-80+160*(xx+.5)/W,it:Math.min(1,(1-p[i+1]/255)*1.4+p[i+3]/255*.3),ph:Math.random(),sp:.18+Math.random()*.35})}
+    liT=Date.now();liInfo(true);liLoop()};
+  im.src='https://view.eumetsat.int/geoserver/ows?service=WMS&request=GetMap&version=1.3.0&layers=mtg_fd:li_afa&styles=&crs=EPSG:4326&bbox=-80,-80,80,80&width=2048&height=2048&format=image/png&transparent=true&_='+Math.floor(Date.now()/3e5)}
+let liAlert=null;
+function liInfo(ok){
+  if(!ok){$('libox').innerHTML='<p class="err">Bliksemdata kon niet geladen worden.</p>';return}
+  let best=null,n50=0,n100=0;LI.forEach(L=>{const d=km(home.lat,home.lon,L.lat,L.lon);if(d<=50)n50++;if(d<=100)n100++;if(!best||d<best.d)best={d,L}});
+  const b=best?Math.atan2(Math.sin((best.L.lon-home.lon)*Math.PI/180)*Math.cos(best.L.lat*Math.PI/180),Math.cos(home.lat*Math.PI/180)*Math.sin(best.L.lat*Math.PI/180)-Math.sin(home.lat*Math.PI/180)*Math.cos(best.L.lat*Math.PI/180)*Math.cos((best.L.lon-home.lon)*Math.PI/180))*180/Math.PI:0;
+  $('libox').innerHTML=best?`<p class="say">${best.d<15?'Onweer vlakbij':best.d<50?'Onweer in de buurt':best.d<150?'Onweer op afstand':'Geen onweer in de buurt'}</p>
+    <div class="kv"><div><b>${Math.round(best.d).toLocaleString('nl-NL')}</b>km ${DIR(b)}, dichtstbij</div><div><b>${n50}</b>binnen 50 km</div><div><b>${n100}</b>binnen 100 km</div></div>
+    ${best.d>=150?'':`<button class="btn" id="liGo2" type="button" style="margin-top:8px">Toon op de kaart</button>`}
+    <p class="note">Laatste 10 minuten, opgehaald ${hm(liT)}. Gemeten vanuit de ruimte; ziet Europa en Afrika.</p>`
+    :'<p class="say">Geen bliksem boven Europa en Afrika</p><p class="note">Laatste 10 minuten, opgehaald '+hm(liT)+'.</p>';
+  const g=$('liGo2');if(g)g.onclick=()=>{if(!opt.li){opt.li=true;saveOpt();liBtn()}map.fitBounds(L.latLngBounds([[home.lat,home.lon],[best.L.lat,best.L.lon]]).pad(.3),{maxZoom:9});document.body.classList.remove('showp')};
+  // melding (en geluid) als het dichtbij onweert
+  liAlert=best&&best.d<50?{id:'bliksem-'+(best.d<15?'hi':'mid')+'-'+Math.floor(Date.now()/36e5),lv:best.d<15?'hi':'mid',t:`${best.d<15?'Gevaar':'Let op'}: bliksem op ${Math.round(best.d)} km van ${home.n} (${DIR(b)})`}:null;
+  if(liAlert&&!seen.has(liAlert.id)){seen.add(liAlert.id);store.set('radar-seen',[...seen].slice(-60));beep(liAlert.lv==='hi'?4:2)}
+  renderTicker()}
+function liLoop(){cancelAnimationFrame(liRaf);
+  const draw=now=>{liX.clearRect(0,0,liCv.width,liCv.height);
+    if(!opt.li||document.hidden||document.body.classList.contains('m3d')||!LI.length){liRaf=0;return}
+    liRaf=requestAnimationFrame(draw);
+    const t=now/1000,z=map.getZoom(),b=map.getBounds().pad(.05),s=Math.max(1,(z-3)*.5);
+    liX.globalCompositeOperation='lighter';
+    for(const L of LI){if(!b.contains([L.lat,L.lon]))continue;const P=map.latLngToContainerPoint([L.lat,L.lon]);
+      const c=((t*L.sp+L.ph*13)%1),f=Math.exp(-c*30)+.6*Math.exp(-Math.abs(c-.07)*70);
+      const r=(2.4+L.it*2)*s;
+      liX.fillStyle=`rgba(175,150,255,${.55+.3*L.it})`;liX.beginPath();liX.arc(P.x,P.y,r,0,7);liX.fill();liX.fillStyle="rgba(255,255,255,.75)";liX.beginPath();liX.arc(P.x,P.y,r*.42,0,7);liX.fill();
+      if(f>.04){const R=r*(2+5*f),g=liX.createRadialGradient(P.x,P.y,0,P.x,P.y,R);g.addColorStop(0,`rgba(255,255,255,${Math.min(1,f*1.2)})`);g.addColorStop(.35,`rgba(200,185,255,${f*.6})`);g.addColorStop(1,'rgba(150,120,255,0)');
+        liX.fillStyle=g;liX.beginPath();liX.arc(P.x,P.y,R,0,7);liX.fill();
+        // schicht: alleen van dichtbij en bij de felste flits
+        if(z>=7&&f>.7){liX.strokeStyle=`rgba(245,240,255,${f})`;liX.lineWidth=1.4;liX.beginPath();let x=P.x+(Math.random()-.5)*6,y=P.y-26*s;liX.moveTo(x,y);
+          for(let k=0;k<6;k++){x+=(Math.random()-.5)*9;y+=26*s/6;liX.lineTo(x,y)}liX.stroke()}}}
+    liX.globalCompositeOperation='source-over'};
+  liRaf=requestAnimationFrame(draw)}
+function liBtn(){$('tLi').setAttribute('aria-pressed',opt.li);document.body.classList.toggle('noli',!opt.li);if(opt.li)liLoop()}
+$('tLi').addEventListener('click',()=>{opt.li=!opt.li;saveOpt();liBtn()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&opt.li)liLoop()});
+
 /* ---------- gereedschap ---------- */
 $('tBase').addEventListener('click',()=>{opt.sat=!opt.sat;saveOpt();setBase()});
 $('tIr').addEventListener('click',()=>{opt.ir=!opt.ir;saveOpt();setBase()});
@@ -388,7 +447,7 @@ $('tSnd').addEventListener('click',()=>{opt.snd=!opt.snd;saveOpt();sndBtn();if(o
 sndBtn();
 
 /* ---------- thuisbasis kiezen ---------- */
-function setHome(h){home=h;store.set('radar-thuis',home);drawHome();map.setView([home.lat,home.lon],Math.max(map.getZoom(),7));loadLocal();if(window.G3)window.G3.home(home)}
+function setHome(h){home=h;store.set('radar-thuis',home);drawHome();if(liT)liInfo(true);map.setView([home.lat,home.lon],Math.max(map.getZoom(),7));loadLocal();if(window.G3)window.G3.home(home)}
 $('homeBtn').addEventListener('click',()=>{if(document.body.classList.contains('m3d')&&window.G3)window.G3.fly(home.lat,home.lon);else map.setView([home.lat,home.lon],Math.max(map.getZoom(),7))});
 let qt=null;
 $('q').addEventListener('input',()=>{clearTimeout(qt);const v=$('q').value.trim();if(v.length<2){$('qres').hidden=true;return}
@@ -447,7 +506,7 @@ async function loadLocal(){
   }catch(e){$('now').innerHTML='<p class="err">Weerdata kon niet geladen worden.</p>'}
 }
 function renderTicker(){
-  const L2=[...alerts.map(a=>(a.lv==='hi'?'⚠ ':a.lv==='mid'?'▲ ':'')+a.t),...tickerExtra];
+  const L2=[...(opt.li&&liAlert?[liAlert]:[]),...alerts].map(a=>(a.lv==='hi'?'⚠ ':a.lv==='mid'?'▲ ':'')+a.t).concat(tickerExtra);
   if(!L2.length)L2.push(`Geen bijzonderheden voor ${home.n}. Radar ververst elke 5 minuten.`);
   const span=document.createElement('span');span.innerHTML=L2.map(t=>`<em>${esc(t)}</em>`).join('');
   span.style.setProperty('--dur',Math.max(18,L2.join(' ').length/7)+'s');$('run').replaceChildren(span);
@@ -455,7 +514,7 @@ function renderTicker(){
 
 /* ---------- standen ---------- */
 function setMode(m3){document.body.classList.toggle('m3d',m3);$('mRad').setAttribute('aria-pressed',!m3);$('m3d').setAttribute('aria-pressed',m3);
-  if(m3){stop();if(!window.G3)import3d();else window.G3.resume()}else{window.G3?.pause();setTimeout(()=>map.invalidateSize(),50)}
+  if(m3){stop();if(!window.G3)import3d();else window.G3.resume()}else{window.G3?.pause();setTimeout(()=>{map.invalidateSize();liLoop()},50)}
   history.replaceState(null,'',m3?'#3d':location.pathname)}
 $('mRad').addEventListener('click',()=>setMode(false));
 $('m3d').addEventListener('click',()=>setMode(true));
@@ -465,8 +524,8 @@ function import3d(){if(g3loading)return;g3loading=true;$('load3d').classList.add
 window.RADAR={get home(){return home},esc,nl,km,hm,store,beep};
 
 /* ---------- start ---------- */
-loadRadar();loadLocal();
-setInterval(()=>{if(!document.hidden)loadRadar()},5*60000);
+loadRadar();loadLocal();loadLightning();liBtn();
+setInterval(()=>{if(!document.hidden){loadRadar();loadLightning()}},5*60000);
 setInterval(()=>{if(!document.hidden)loadLocal()},10*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadRadar()}});
 new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
