@@ -221,10 +221,15 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
             <button class="chip" id="fEq" type="button" aria-pressed="true">Aardbevingen</button>
             <button class="chip" id="fTs" type="button" aria-pressed="false">Alleen tsunami</button>
           </div>
+          <div class="chips">
+            <button class="chip" id="oW" type="button" aria-pressed="true">Echte wolken</button>
+            <button class="chip" id="oN" type="button" aria-pressed="true">Nachtlichten</button>
+            <button class="chip" id="oB" type="button" aria-pressed="true">Breuklijnen</button>
+          </div>
           <label class="note" for="eqPer">Aardbevingen (USGS, M4,5+)</label>
           <select id="eqPer" class="btn" style="width:100%;margin-top:4px"><option value="day">Afgelopen 24 uur</option><option value="week" selected>Afgelopen 7 dagen</option><option value="month">Afgelopen 30 dagen</option></select>
           <label class="note" for="opa" style="display:block;margin-top:10px">Aarde doorzichtig (om bevingen in de diepte te zien)</label>
-          <input id="opa" type="range" min="0.25" max="1" step="0.05" value="0.82">
+          <input id="opa" type="range" min="0.25" max="1" step="0.05" value="1">
           <label class="note" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="spin" type="checkbox" checked style="width:auto;accent-color:var(--alarm)">Langzaam draaien</label>
         </section>
         <section class="box"><h2>Legenda</h2>

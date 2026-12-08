@@ -37,36 +37,63 @@ function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
 new ResizeObserver(size).observe(stage);size();
 
 /* zon: dag- en nachtkant zoals nu */
-scene.add(new THREE.AmbientLight(0xffffff,.62));
-const sun=new THREE.DirectionalLight(0xfff1dc,1.25);scene.add(sun);
+const sunDir=new THREE.Vector3(),sun=new THREE.DirectionalLight(0xfff4e6,1.6);scene.add(sun,new THREE.AmbientLight(0xffffff,.1));
 function placeSun(){const n=new Date(),doy=(n-new Date(Date.UTC(n.getUTCFullYear(),0,0)))/864e5,decl=-23.44*Math.cos(2*Math.PI/365*(doy+10)),
-  lon=(12-(n.getUTCHours()+n.getUTCMinutes()/60))*15;sun.position.copy(ll(decl,lon,10))}
+  lon=(12-(n.getUTCHours()+n.getUTCMinutes()/60))*15;sunDir.copy(ll(decl,lon)).normalize();sun.position.copy(sunDir).multiplyScalar(10)}
 placeSun();setInterval(placeSun,60000);
 
-/* aarde */
-const earthMat=new THREE.MeshPhongMaterial({color:0x2c5664,transparent:true,opacity:+$('opa').value,shininess:8,specular:0x16303a});
-const earth=new THREE.Mesh(new THREE.SphereGeometry(1,128,96),earthMat);scene.add(earth);
-/* gloed rond de aarde */
-scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.06,64,48),new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,
-  vertexShader:'varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader:'varying vec3 vN;void main(){float i=pow(max(0.0,0.68-dot(vN,vec3(0,0,1.0))),3.0);gl_FragColor=vec4(0.3,0.7,1.0,1.0)*i*1.6;}'})));
+/* aarde: dagbeeld, nachtkant met stadslichten, glimmende zee (beelden van NASA, via three.js, in textures/) */
+const opt3=Object.assign({wolk:true,nacht:true,breuk:true},store.get('radar-3do',{}));
+const U={day:{value:null},night:{value:null},spec:{value:null},sun:{value:sunDir},nightOn:{value:opt3.nacht?1:0},op:{value:+$('opa').value}};
+const earthMat=new THREE.ShaderMaterial({uniforms:U,transparent:+$('opa').value<1,
+  vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vP;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+  fragmentShader:`uniform sampler2D day,night,spec;uniform vec3 sun;uniform float nightOn,op;varying vec2 vUv;varying vec3 vN;varying vec3 vP;
+  void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);float d=dot(N,sun);float lit=smoothstep(-.12,.18,d);
+   vec3 dc=texture2D(day,vUv).rgb*(.2+1.0*max(d,0.));vec3 nc=texture2D(night,vUv).rgb*vec3(1.,.85,.6)*1.6*nightOn;
+   vec3 H=normalize(sun+V);float s=pow(max(dot(N,H),0.),70.)*texture2D(spec,vUv).r*.28*lit;
+   vec3 col=mix(nc+dc*.28,dc,lit)+s*vec3(1.,.95,.85);float fr=pow(1.-max(dot(N,V),0.),3.);col+=vec3(.3,.6,1.)*fr*(.12+.4*lit);
+   gl_FragColor=vec4(col,op);
+   #include <colorspace_fragment>
+  }`});
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1,160,120),earthMat);scene.add(earth);
+{const tl=new THREE.TextureLoader(),ld=(f,srgb=true)=>new Promise(r=>tl.load('textures/'+f,t=>{if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();r(t)},undefined,()=>r(null)));
+ Promise.all([ld('earth_atmos_2048.jpg'),ld('earth_lights_2048.png'),ld('earth_specular_2048.jpg',false)]).then(([a,b,c])=>{U.day.value=a;U.night.value=b;U.spec.value=c;
+   if(a)$('load3d').classList.remove('on');else $('load3d').textContent='Beeld van de aarde kon niet geladen worden.'})}
+/* atmosfeer, aan de dagkant helderder */
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.055,96,72),new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,uniforms:{sun:{value:sunDir}},
+  vertexShader:'varying vec3 vN;varying vec3 vW;void main(){vN=normalize(normalMatrix*normal);vW=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 sun;varying vec3 vN;varying vec3 vW;void main(){float i=pow(max(0.,.66-dot(vN,vec3(0,0,1.))),3.2);float l=.25+.75*smoothstep(-.3,.4,dot(vW,sun));gl_FragColor=vec4(.35,.65,1.,1.)*i*1.9*l;}'})));
 /* sterren */
-{const g=new THREE.BufferGeometry(),p=[];for(let i=0;i<1600;i++){const v=new THREE.Vector3().randomDirection().multiplyScalar(60+Math.random()*40);p.push(v.x,v.y,v.z)}
- g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xcfe6ff,size:.18,sizeAttenuation:true,transparent:true,opacity:.75})))}
+{const g=new THREE.BufferGeometry(),p=[];for(let i=0;i<2500;i++){const v=new THREE.Vector3().randomDirection().multiplyScalar(70+Math.random()*30);p.push(v.x,v.y,v.z)}
+ g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xdde8ff,size:.16,transparent:true,opacity:.8})))}
 
-/* kaartbeeld: Esri-tegels samenvoegen en omrekenen naar een wereldkaart die om de bol past */
-const loadImg=u=>new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=u});
-async function worldTex(z){
-  const n=2**z,S=256,W=n*S,mc=document.createElement('canvas');mc.width=mc.height=W;const x=mc.getContext('2d');
-  for(const layer of ['World_Imagery','Reference/World_Boundaries_and_Places']){const jobs=[];
-    for(let ty=0;ty<n;ty++)for(let tx=0;tx<n;tx++)jobs.push(loadImg(`${ESRI}${layer}/MapServer/tile/${z}/${ty}/${tx}`).then(im=>{if(im)x.drawImage(im,tx*S,ty*S)}));
-    await Promise.all(jobs)}
-  const H=W/2,o=document.createElement('canvas');o.width=W;o.height=H;const ox=o.getContext('2d');ox.fillStyle='#0b2430';ox.fillRect(0,0,W,H);
-  for(let y=0;y<H;y++){const lat=Math.max(-85.05,Math.min(85.05,90-(y+.5)/H*180)),my=(1-Math.log(Math.tan(Math.PI/4+lat*D/2))/Math.PI)/2*W;ox.drawImage(mc,0,Math.min(W-1,Math.floor(my)),W,1,0,y,W,1)}
-  ox.fillStyle='rgba(4,22,30,.16)';ox.fillRect(0,0,W,H);
-  const t=new THREE.CanvasTexture(o);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t}
-worldTex(2).then(t=>{earthMat.map=t;earthMat.color.set(0xffffff);earthMat.needsUpdate=true;$('load3d').classList.remove('on')
-  ;return worldTex(3)}).then(t=>{if(t){earthMat.map?.dispose();earthMat.map=t;earthMat.needsUpdate=true}}).catch(()=>{$('load3d').textContent='Kaartbeeld van de aarde kon niet geladen worden.'});
+/* echte wolken: NASA-satellietfoto (VIIRS) van de laatste dag; alleen de witte wolken blijven over */
+const cloudMat=new THREE.MeshPhongMaterial({transparent:true,depthWrite:false,opacity:.95,shininess:0});
+const clouds=new THREE.Mesh(new THREE.SphereGeometry(1.009,160,120),cloudMat);clouds.visible=false;scene.add(clouds);
+/* Beeld van gisteren (UTC): dat van vandaag is nog maar half klaar. Eerst NOAA-21, dan NOAA-20, dan eergisteren. */
+function loadClouds(){const day=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10),
+    tries=[['VIIRS_NOAA21',1],['VIIRS_NOAA20',1],['VIIRS_NOAA21',2],['VIIRS_NOAA20',2]];let k=0;
+  const next=()=>{if(k>=tries.length)return;const[sat,n]=tries[k++],im=new Image();im.crossOrigin='anonymous';im.onerror=next;
+    im.onload=()=>{const s=document.createElement('canvas');s.width=256;s.height=128;const sx=s.getContext('2d',{willReadFrequently:true});sx.drawImage(im,0,0,256,128);
+      const q=sx.getImageData(0,0,256,128).data;let zw=0;for(let i=0;i<q.length;i+=4)if(q[i]+q[i+1]+q[i+2]<12)zw++;
+      if(zw/(q.length/4)>.4)next();else useClouds(im)};
+    im.src='https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS='+sat+'_CorrectedReflectance_TrueColor&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=4096&HEIGHT=2048&FORMAT=image/jpeg&TIME='+day(n)};
+  next()}
+function useClouds(im){{const W=im.width,H=im.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+    const id=x.getImageData(0,0,W,H),p=id.data,sm=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
+    for(let i=0;i<p.length;i+=4){const mn=Math.min(p[i],p[i+1],p[i+2])/255,mx=Math.max(p[i],p[i+1],p[i+2])/255,sat=mx?(mx-mn)/mx:0;
+      const a=sm(.50,.82,mn)*(1-sm(.05,.15,sat));p[i]=p[i+1]=p[i+2]=Math.round(225+30*mn);p[i+3]=Math.round(a*255)}
+    x.putImageData(id,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+    cloudMat.map?.dispose();cloudMat.map=t;cloudMat.needsUpdate=true;clouds.visible=opt3.wolk}}
+loadClouds();setInterval(loadClouds,3*3600e3);
+
+/* breuklijnen tussen aardplaten (PB2002, Bird 2003) */
+const plates=new THREE.Group();plates.visible=opt3.breuk;scene.add(plates);
+fetch('https://raw.githubusercontent.com/fraxen/tectonicplates/master/GeoJSON/PB2002_boundaries.json').then(r=>r.json()).then(j=>{
+  const m=new THREE.LineBasicMaterial({color:0xff9a5a,transparent:true,opacity:.5});
+  j.features.forEach(f=>{const cs=f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates;cs.forEach(line=>{const pts=[];let prev=null;
+    for(const [lo,la] of line){if(prev!=null&&Math.abs(lo-prev)>180){if(pts.length>1)plates.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.slice()),m));pts.length=0}pts.push(ll(la,lo,1.0025));prev=lo}
+    if(pts.length>1)plates.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m))})})}).catch(()=>{});
 
 /* ---------- thuis ---------- */
 const homeG=new THREE.Group();scene.add(homeG);
@@ -105,7 +132,7 @@ async function loadStorms(){
       const g=new THREE.BufferGeometry().setFromPoints([ll(p.lat,p.lon,1.001),top]);stG.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:.35})));
       const dot=new THREE.Mesh(new THREE.SphereGeometry(.0055,10,8),new THREE.MeshBasicMaterial({color:c}));dot.position.copy(top);
       dot.userData={type:'st',s:si,p:j};stG.add(dot);pick.push(dot)});
-    const lp=s.last,c=cat(lp.k),sz=.035+CATS.indexOf(c)*.008,top=P.at(-1);
+    const lp=s.last,c=cat(lp.k),sz=.022+CATS.indexOf(c)*.005,top=P.at(-1);
     const sw=new THREE.Mesh(new THREE.PlaneGeometry(sz*2,sz*2),new THREE.MeshBasicMaterial({map:SWIRL,color:c[2],transparent:true,depthWrite:false,side:THREE.DoubleSide}));
     sw.position.copy(top);sw.lookAt(top.clone().multiplyScalar(2));sw.userData={type:'st',s:si,p:s.pts.length-1};stG.add(sw);pick.push(sw);spin.push(sw);
   });
@@ -152,11 +179,18 @@ $('fSt').onclick=()=>{filt.st=!filt.st;filt.ts=false;applyFilter()};
 $('fEq').onclick=()=>{filt.eq=!filt.eq;filt.ts=false;applyFilter()};
 $('fTs').onclick=()=>{filt.ts=!filt.ts;applyFilter()};
 $('eqPer').onchange=loadQuakes;
-$('opa').oninput=()=>{earthMat.opacity=+$('opa').value};
+const setOpa=v=>{$('opa').value=v;U.op.value=+v;earthMat.transparent=+v<1;earthMat.needsUpdate=true};
+$('opa').oninput=()=>setOpa($('opa').value);
 $('spin').onchange=()=>{controls.autoRotate=$('spin').checked};controls.autoRotate=$('spin').checked;
+/* weergave: echte wolken, nachtlichten, breuklijnen */
+function applyOpt3(){clouds.visible=opt3.wolk&&!!cloudMat.map;U.nightOn.value=opt3.nacht?1:0;plates.visible=opt3.breuk;
+  $('oW').setAttribute('aria-pressed',opt3.wolk);$('oN').setAttribute('aria-pressed',opt3.nacht);$('oB').setAttribute('aria-pressed',opt3.breuk);store.set('radar-3do',opt3)}
+$('oW').onclick=()=>{opt3.wolk=!opt3.wolk;applyOpt3()};$('oN').onclick=()=>{opt3.nacht=!opt3.nacht;applyOpt3()};$('oB').onclick=()=>{opt3.breuk=!opt3.breuk;applyOpt3()};
+applyOpt3();
 $('lg3').innerHTML=`<div><b style="color:var(--ink)">Orkanen, cyclonen en stormen</b><br>${CATS.map(c=>`<span><i style="background:${c[2]}"></i>${c[1]}</span>`).join('')}</div>
   <div style="margin-top:6px"><b style="color:var(--ink)">Aardbevingen, diepte</b><br>${DEPTH.map(c=>`<span><i style="background:${c[2]}"></i>${c[1]}</span>`).join('')}<span><i style="background:transparent;border:2px solid var(--alarm)"></i>tsunami-informatie</span></div>
-  <div style="margin-top:6px"><span><i style="background:var(--alarm);border:2px solid #fff"></i>${esc(R.home.n)}</span>Groter bolletje = zwaardere beving. Pulseert = afgelopen 24 uur.</div>`;
+  <div style="margin-top:6px"><span><i style="background:#ff9a5a;border-radius:2px;height:3px;width:16px"></i>breuklijn tussen aardplaten</span><span><i style="background:var(--alarm);border:2px solid #fff"></i>${esc(R.home.n)}</span><br>Groter bolletje = zwaardere beving. Pulseert = afgelopen 24 uur.</div>
+  <div style="margin-top:6px">Wolken: NASA-satellietfoto van de laatste dag. Een storm kan al iets verder zijn dan zijn wolken; rechte randen zijn stroken tussen twee satellietbanen.</div>`;
 
 /* ---------- vliegen naar een punt ---------- */
 /* Twee manieren: de hele aarde (draaien om het midden) of schuin inzoomen op één punt (draaien om dat punt),
@@ -177,7 +211,7 @@ function focus(lat,lon,r){const n=ll(lat,lon).normalize(),up=new THREE.Vector3(0
 $('whole').onclick=()=>{const d=camera.position.clone().normalize();animTo(new THREE.Vector3(),d.multiplyScalar(2.8),1.25);$('whole').hidden=true};
 document.querySelector('.p-3d').addEventListener('click',e=>{const li=e.target.closest('li[data-st],li[data-eq]');if(!li)return;
   if(li.dataset.st){const s=STORMS[+li.dataset.st];if(!filt.st||filt.ts){filt.st=true;filt.ts=false;applyFilter()}focus(s.last.lat,s.last.lon,1.0)}
-  else{const q=QUAKES[+li.dataset.eq];if(!filt.eq&&!filt.ts){filt.eq=true;applyFilter()}focus(q.lat,q.lon,1-q.dep/6371/2);if(q.dep>60&&+$('opa').value>.6){$('opa').value=.5;earthMat.opacity=.5}}
+  else{const q=QUAKES[+li.dataset.eq];if(!filt.eq&&!filt.ts){filt.eq=true;applyFilter()}focus(q.lat,q.lon,1-q.dep/6371/2);if(q.dep>60&&+$('opa').value>.6){setOpa(.5)}}
   document.body.classList.remove('showp')});
 document.querySelector('.p-3d').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('li[data-st],li[data-eq]'))e.target.click()});
 
