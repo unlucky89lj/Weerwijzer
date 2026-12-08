@@ -4,12 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mijn startpagina</title>
+<link rel="icon" type="image/png" sizes="32x32" href="startpagina-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="startpagina-192.png">
+<link rel="apple-touch-icon" href="startpagina-apple.png">
+<link rel="manifest" href="startpagina.webmanifest">
+<meta name="theme-color" content="#2a2040">
+<meta name="apple-mobile-web-app-title" content="Mijnstart">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: rustig en persoonlijk, een startpagina die je elke dag opent
    IDEA: een webmix-tegelbord boven een realistisch berglandschap dat meekleurt met tijd en echt weer
-   PICTURE: het tegelraster met Spotify- en surfcam-blok, achter alpenketens met zon/maan, wolken, nevel, regen of sneeuw
+   PICTURE: het tegelraster met Spotify-, surfcam- en F1-blok, achter alpenketens met zon/maan, wolken, nevel, regen of sneeuw
    COLOUR and TYPE: vier weerpaletten (zonsondergang, vorst, hitte, waarschuwing), donkere glazen panelen; Figtree
    LAYOUT: kopbalk met tabs en weerkeuze, zoekbalk, raster; widgets beslaan 2x2 tegels */
 :root{color-scheme:dark;--s1:#5b3f86;--s2:#c8707a;--m1:#7a5a8e;--m2:#553f72;--m3:#33274d;--acc:#ff6a2b;--ink:#f4f1f8;--soft:#cfc6dc;--panel:rgba(30,22,48,.62);--line:rgba(255,255,255,.16)}
@@ -167,7 +173,12 @@ a.tile:hover{transform:translateY(-3px)}
 .cam b{font-size:13px;line-height:1.2}
 .cam .camimg{position:relative;flex:1;min-height:0;display:block;overflow:hidden;background:#0b1016;color:#fff;text-decoration:none}
 .cam .camimg iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0b1016}
-.edit .tile iframe{pointer-events:none}
+.edit .tile iframe,.edit .campost{pointer-events:none}
+.cam .campost{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;margin:0;cursor:pointer;background:radial-gradient(ellipse at 50% 30%,#2b4a63,#0b1016);display:grid;place-items:center;color:#fff}
+.cam .campost img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s,filter .3s}
+.cam .campost:hover img,.cam .campost:focus-visible img{transform:scale(1.03);filter:brightness(.85)}
+.cam .campl{position:relative;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);border-radius:999px;padding:8px 16px;font:800 14px Figtree,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);transition:background .2s}
+.cam .campost:hover .campl{background:var(--acc)}
 .cam .badge,.cam .camt{position:absolute;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;pointer-events:none}
 .cam .sline a{margin-inline-start:auto;flex:none;color:#a9b8c6;text-decoration:none;font-size:12px}
 .cam .sline a:hover,.cam .sline a:focus-visible{color:#fff}
@@ -265,6 +276,26 @@ dialog textarea{min-height:160px;font-size:14px}
 .plsearch input{flex:1}
 @media(prefers-reduced-motion:reduce){.edit .tile{animation:none}.tile{transition:none}.scene .clouds,.cam .badge i{animation:none}}
 @media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;padding:12px}.tile small{font-size:12px}}
+/* telefoon: kopbalk op twee regels (logo + weerkeuze + bewerken, daaronder de tabs) */
+@media(max-width:600px){
+  header{gap:8px;padding:8px 12px}
+  .logo{flex:1;font-size:18px}
+  .tabs{order:5;flex:1 1 100%}
+  .tab{padding:6px 14px;min-height:36px;font-size:14px}
+  .wx select{max-width:118px;min-height:36px;font-size:14px;text-overflow:ellipsis}
+  .wx svg{width:24px;height:24px}
+  #editBtn{min-height:38px;padding:6px 12px;font-size:14px}
+}
+/* telefoon/tablet: klok, zoekbalk en tegels eerst, weerkaarten eronder */
+@media(max-width:760px){
+  main{display:flex;flex-direction:column}
+  .hero{display:contents}
+  .ttl{order:-2;margin-bottom:18px}
+  .searchrow{order:-1}
+  #wL,#wR{order:1;margin-top:16px}
+  #wR{margin-top:12px}
+  .note{order:2}
+}
 </style>
 </head>
 <body class="sunset">
@@ -373,7 +404,7 @@ const SP_NOW={name:'Mysterious Death of: Rey Rivera',sub:'Crime Junkie',url:''};
 const spWidget=()=>({type:'spotify',name:'Spotify',w:3,h:3,now:{...SP_NOW},items:JSON.parse(JSON.stringify(SP_ITEMS))});
 /* surfcam Fish Hoek: Fish Hoek heeft geen eigen camera; surf-forecast.com toont de YouTube-livestream van Muizenberg Wave Watchers (False Bay).
    Ingesloten via het live-adres van het kanaal, zodat een herstarte stream vanzelf de nieuwe video toont. Surfdata en score zijn voor Fish Hoek (aflandig = WNW). */
-const CAM={page:'https://www.surf-forecast.com/breaks/Fish-Hoek/webcams/latest',live:'https://www.youtube.com/embed/live_stream?channel=UCf6fbt2V_PXTFtdg1fruTDA&autoplay=1&mute=1&playsinline=1&rel=0',spot:'Fish Hoek',lat:-34.1375,lon:18.4325,off:295,tz:'Africa/Johannesburg'};
+const CAM={page:'https://www.surf-forecast.com/breaks/Fish-Hoek/webcams/latest',live:'https://www.youtube.com/embed/live_stream?channel=UCf6fbt2V_PXTFtdg1fruTDA&autoplay=1&mute=1&playsinline=1&rel=0',thumb:'https://i.ytimg.com/vi/xQGZlljQlCM/maxresdefault_live.jpg',spot:'Fish Hoek',lat:-34.1375,lon:18.4325,off:295,tz:'Africa/Johannesburg'};
 const camWidget=()=>({type:'cam',name:'Surfcam Fish Hoek',w:4,h:3});
 /* F1-blok: je eigen F1 Live Tracker (baankaart, timing; login via OpenF1) klein in de tegel tijdens een sessie,
    anders volgende race, sessietijden, aftellen en stand (Jolpica). ⛶ of klik zet de tracker op volledig scherm */
@@ -760,7 +791,11 @@ function spHTML(x,i){
 }
 
 /* surfcam-blok */
-let surf=null;
+let surf=null,camOn=false;
+/* eerst een stilstaand beeld (scheelt data en laadtijd bij elk nieuw tabblad); klik = livestream. Na de klik blijft hij live tot je de pagina sluit */
+const camThumb=()=>CAM.thumb+'?t='+Math.floor(Date.now()/600000);
+const camIframe=()=>`<iframe src="${document.hidden?'about:blank':CAM.live}" title="Live surfcam False Bay (Muizenberg Wave Watchers)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+const camMedia=()=>camOn?camIframe():`<button class="campost" type="button" data-camplay aria-label="Start de livestream van de surfcam"><img src="${camThumb()}" alt="" loading="lazy" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${CAM.thumb.replace('maxresdefault_live','hqdefault')}'}else this.remove()"><span class="campl">▶ Bekijk live</span></button>`;
 const camLink=()=>link(CAM.page,'surf-forecast ↗','','Open de surfvoorspelling en webcams van Fish Hoek');
 const angDiff=(a,b)=>{const d=Math.abs(((+a-b)%360+360)%360);return d>180?360-d:d};
 function surfInfo(){
@@ -785,7 +820,7 @@ function surfHTML(){
    <div><b>${dirName(surf.m.swell_wave_direction)}</b><span>Swell uit</span></div><div><b>${r0(v.water)}°</b><span>Water</span></div><div><b>${r0(surf.f.temperature_2m)}°</b><span>Lucht</span></div></div>`}
 function camHTML(x,i){
   return `<div class="tile cam" data-i="${i}" draggable="${editing}">
-  <div class="camimg"><iframe src="${document.hidden?'about:blank':CAM.live}" title="Live surfcam False Bay (Muizenberg Wave Watchers)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><span class="badge"><i></i>LIVE</span><span class="camt" data-camt></span></div>
+  <div class="camimg">${camMedia()}<span class="badge"><i></i>LIVE</span><span class="camt" data-camt></span></div>
   <div class="surf" data-surf>${surfHTML()}</div>
   <span class="rs" data-rs="${i}" title="Sleep om groter of kleiner te maken" aria-hidden="true"></span><span class="sizetag"></span>
   <button class="x" type="button" data-del="${i}" aria-label="Verwijder surfcam">×</button></div>`}
@@ -867,8 +902,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&f1Busy())closeF1Big
 /* rastermaat bijhouden zodat blokken altijd vierkante cellen beslaan */
 let cols=1,cell=110,gapPx=12;
 function layout(){
-  const g=$('grid'),cs=getComputedStyle(g),tr=cs.gridTemplateColumns.split(' ').filter(Boolean);
-  cols=tr.length||1;cell=parseFloat(tr[0])||110;gapPx=parseFloat(cs.columnGap)||12;
+  /* kolommen zelf uitrekenen: uit de sporen lezen telt ook de extra kolom mee die een te breed blok afdwingt (smalle strook op de telefoon) */
+  const g=$('grid'),cs=getComputedStyle(g),minC=matchMedia('(max-width:600px)').matches?84:104;
+  gapPx=parseFloat(cs.columnGap)||12;const w=g.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  cols=Math.max(1,Math.floor((w+gapPx)/(minC+gapPx)));cell=(w-(cols-1)*gapPx)/cols;
   g.style.setProperty('--cell',cell+'px');
   g.querySelectorAll('.tile.sp,.tile.cam,.tile.f1').forEach(el=>{const x=pages[cur].tiles[+el.dataset.i];if(!x)return;
     el.style.gridColumn='span '+Math.min(x.w||3,cols);el.style.gridRow='span '+(x.h||3)});
@@ -968,6 +1005,7 @@ $('askForm').addEventListener('submit',e=>{e.preventDefault();const v=$('askIn')
 /* klikken in raster */
 $('grid').addEventListener('click',e=>{
   if(e.target.closest('#addTile')){openTile(-1);return}
+  const cp=e.target.closest('[data-camplay]');if(cp&&!editing){camOn=true;document.querySelectorAll('[data-camplay]').forEach(b=>b.outerHTML=camIframe());return}
   const chip=e.target.closest('[data-chip]');if(chip&&!editing){spFilter=chip.dataset.chip;render();return}
   const f1v=e.target.closest('[data-f1v]');if(f1v&&!editing){const want=f1v.dataset.f1v;f1View=want===(f1Live()?'tracker':'info')?'auto':want;render();return}
   if(e.target.closest('[data-f1close]')){closeF1Big();return}
