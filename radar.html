@@ -370,14 +370,16 @@ let frames=[],lays=[],cur=-1,timer=null,host='',rvGen=0;
    de beelden één voor één laden (eerst het getoonde) en een geweigerde tegel na een paar seconden opnieuw proberen. */
 function rvLayer(path){const l=L.tileLayer(`${host}${path}/512/{z}/{x}/{y}/2/1_1.png`,{opacity:0,tileSize:512,zoomOffset:-1,maxNativeZoom:8,maxZoom:18,keepBuffer:1,zIndex:5,attribution:'Buien &copy; RainViewer'});
   l.on('tileerror',e=>{const t=e.tile,n=+(t.dataset.r||0);if(n<4)setTimeout(()=>{t.dataset.r=n+1;t.src=t.src.split('?')[0]+'?r='+(n+1)},2000*(n+1)+Math.random()*1500)});return l}
-const rvAdd=i=>{const l=lays[i];if(l&&!map.hasLayer(l))l.addTo(map)};
+// onzichtbare beelden echt verbergen (niet alleen doorzichtig): dan tekent iOS ze niet op de achtergrond mee en blijft het geheugen laag
+const rvVis=(l,on)=>{const c=l.getContainer&&l.getContainer();if(c)c.style.visibility=on?'':'hidden'};
+const rvAdd=i=>{const l=lays[i];if(l&&!map.hasLayer(l)){l.addTo(map);rvVis(l,i===cur)}};
 function rvChain(order,gen){if(gen!==rvGen||!order.length)return;const i=order.shift(),l=lays[i];
   if(map.hasLayer(l)&&!l.isLoading()){rvChain(order,gen);return}
   let done=false;const nx=()=>{if(done)return;done=true;rvChain(order,gen)};l.once('load',nx);setTimeout(nx,6000);rvAdd(i)}
 function showFrame(i){
   if(!lays.length)return;i=(i+lays.length)%lays.length;
   rvAdd(i);rvAdd((i+1)%lays.length);
-  lays.forEach((l,k)=>l.setOpacity(k===i?opt.op:0));cur=i;
+  lays.forEach((l,k)=>{l.setOpacity(k===i?opt.op:0);rvVis(l,k===i)});cur=i;
   const f=frames[i],min=Math.round((f.time*1000-Date.now())/60000);
   $('tTime').textContent=hm(f.time*1000);
   $('tRel').textContent=f.fc?`verwachting +${Math.max(min,0)} min`:(min>-6?'nu':`${min} min`);
@@ -389,10 +391,12 @@ async function loadRadar(){
     if(!nf.length)throw 0;
     if(frames.length&&nf.at(-1).path===frames.at(-1).path)return;   // niets nieuws
     const wasLast=cur<0||cur===frames.length-1;
-    lays.forEach(l=>map.removeLayer(l));frames=nf;
-    lays=frames.map(f=>rvLayer(f.path));
+    // beelden die blijven hergebruiken: anders worden elke 5 minuten alle 13 lagen opnieuw geladen (zwaar voor een telefoon)
+    const old=new Map(lays.map((l,i)=>[frames[i].path,l]));
+    lays=nf.map(f=>{const l=old.get(f.path);old.delete(f.path);return l||rvLayer(f.path)});
+    old.forEach(l=>map.removeLayer(l));frames=nf;
     $('ticks').innerHTML=frames.map((f,i)=>`<button type="button" class="${f.fc?'fc ':''}ld" data-i="${i}" aria-label="Beeld ${hm(f.time*1000)}${f.fc?' (verwachting)':''}" aria-pressed="false"></button>`).join('');
-    lays.forEach((l,i)=>l.once('load',()=>$('ticks').children[i]?.classList.remove('ld')));
+    lays.forEach((l,i)=>{l.off('load',l._tk);l._tk=()=>$('ticks').children[i]?.classList.remove('ld');if(map.hasLayer(l)&&!l.isLoading())l._tk();else l.once('load',l._tk)});
     const lastPast=frames.findLastIndex(f=>!f.fc);
     const s0=wasLast?lastPast:Math.min(cur,frames.length-1);showFrame(s0);
     const order=frames.map((f,i)=>i).filter(i=>i!==s0).sort((a,b)=>(a<s0?s0-a:100+a)-(b<s0?s0-b:100+b));rvChain(order,++rvGen);
