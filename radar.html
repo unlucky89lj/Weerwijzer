@@ -14,7 +14,7 @@
 <style>
 /*
 VOICE   Kort en rustig, zoals een meldkamer: eerst wat er nu gebeurt, dan wat eraan komt. Geen paniekwoorden; "eigen inschatting" waar het geen officiële waarschuwing is.
-IDEA    Eén scherm om buien te volgen: radarloop over de kaart, je thuisbasis in het midden, rechts wat dat voor jou betekent. Tweede stand: de hele aarde in 3D met stormen boven en aardbevingen ín de aarde.
+IDEA    Eén scherm om buien te volgen: radarloop over de kaart, je thuisbasis in het midden, rechts wat dat voor jou betekent. Tweede stand: de hele aarde in 3D met stormen, tornado's, bliksem en branden erop en aardbevingen ín de aarde; bevingen in Nederland als warmtevlekken.
 COLOUR  Donker zeeblauw (#06161b, #0b2a33) zodat radarkleuren eruit springen. Oranje #ff6a2b alleen voor alarm en de bediening die telt. Stormkleuren en dieptekleuren volgen Weer & Alarm.
 LAYOUT  Kaart vult het scherm. Bovenbalk met plek en standen, rechts een paneel, onderaan de tijdbalk en de meldingenband. Op de telefoon schuift het paneel als laag over de kaart.
 */
@@ -149,6 +149,24 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
 .hint3d{position:absolute;left:12px;bottom:4px;margin:0;z-index:600;font-size:12px;color:var(--muted);display:none;pointer-events:none}
 .m3d .hint3d{display:block}
 
+.chip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lay .chip{padding:0 11px 0 9px}
+.tl3{display:none;align-items:center;gap:10px}.m3d .tl3{display:flex}
+.tl3 input{flex:1}
+.p-3d .box[hidden]{display:none}
+.src{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.src li{display:grid;grid-template-columns:9px 1fr auto;gap:8px;align-items:center}
+.src li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.src li.bad::before{background:#ffb38f}.src li.wait::before{background:var(--line)}
+.src b{color:var(--ink);font-weight:600}
+.lg3 .sec{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.lg3 .sec:first-child{border:0;padding:0;margin:0}
+.lg3 .sec>b{display:flex;align-items:center;gap:6px;color:var(--ink);margin-bottom:3px}
+.lg3 .sec>b svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lg3 .ramp{display:block;height:9px;border-radius:5px;margin:3px 0 1px;width:100%}
+.lg3 .rl{display:flex;justify-content:space-between}
+.big3{font-size:26px;font-weight:800;line-height:1}
+
 /* telefoon */
 .pbtn{display:none}
 @media(max-width:820px){
@@ -197,7 +215,7 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
         <button id="tSnd" type="button" aria-pressed="false" aria-label="Alarmgeluid"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg><span>Alarmgeluid</span></button>
       </div>
       <div class="leg" aria-hidden="true">Neerslag (RainViewer)<i></i><div><span>zeer licht</span><span>licht</span><span>zwaarder</span></div></div>
-      <canvas id="globe" aria-label="3D-aarde met orkanen, cyclonen en aardbevingen"></canvas>
+      <canvas id="globe" aria-label="3D-aarde met orkanen, tornado's, onweer, bosbranden, aardbevingen en tsunami"></canvas>
       <div class="tip" id="tip"></div>
       <div class="load3d" id="load3d">Aarde laden…</div>
       <button class="btn whole" id="whole" type="button" hidden>⟲ Hele aarde</button>
@@ -216,10 +234,14 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
       </div>
       <div class="p-3d">
         <section class="box"><h2>Tonen</h2>
-          <div class="chips">
-            <button class="chip" id="fSt" type="button" aria-pressed="true">Orkanen en cyclonen</button>
-            <button class="chip" id="fEq" type="button" aria-pressed="true">Aardbevingen</button>
-            <button class="chip" id="fTs" type="button" aria-pressed="false">Alleen tsunami</button>
+          <div class="chips lay">
+            <button class="chip" data-f="st" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M4.5 10C6 4.5 14 3 18.5 7.5M19.5 14C18 19.5 10 21 5.5 16.5M14 4.5c4 1.5 6 6 4.5 9.5M10 19.5c-4-1.5-6-6-4.5-9.5"/></svg>Orkanen en cyclonen</button>
+            <button class="chip" data-f="to" type="button"><svg viewBox="0 0 24 24"><path d="M3 4h18M5 8h14M7.5 12h10M10 16h6M11.5 20h3"/></svg>Tornado's</button>
+            <button class="chip" data-f="li" type="button"><svg viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6.5l-1.5 8.5 9-11.5H12z"/></svg>Onweer</button>
+            <button class="chip" data-f="fi" type="button"><svg viewBox="0 0 24 24"><path d="M12 22c3.9 0 7-2.9 7-6.8 0-4.6-4.4-6.6-4.9-12.2C11 5 9.4 8 9.4 10.6 8.3 9.8 7.6 8.6 7.4 7 5.6 9 5 11.5 5 15.2 5 19.1 8.1 22 12 22z"/><path d="M12 22c-1.7 0-3-1.3-3-3 0-2 2-3 2.4-5.4C13 15 15 16.6 15 19c0 1.7-1.3 3-3 3z"/></svg>Bosbranden</button>
+            <button class="chip" data-f="eq" type="button"><svg viewBox="0 0 24 24"><path d="M2 12h4l2-6 3.2 13 3-10 2 3H22"/></svg>Aardbevingen</button>
+            <button class="chip" data-f="nl" type="button"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M12.5 9.5 10.5 13l3 2-2 4"/></svg>Bevingen NL</button>
+            <button class="chip" data-f="ts" type="button"><svg viewBox="0 0 24 24"><path d="M2 17c2.5 0 2.5-1.8 5-1.8s2.5 1.8 5 1.8 2.5-1.8 5-1.8 2.5 1.8 5 1.8M2 21c2.5 0 2.5-1.8 5-1.8s2.5 1.8 5 1.8 2.5-1.8 5-1.8 2.5 1.8 5 1.8M5 13c0-5 4.5-8.5 10-7.5-3.5 1-5 3.5-3.5 7"/></svg>Tsunami</button>
           </div>
           <div class="chips">
             <button class="chip" id="oW" type="button" aria-pressed="true">Echte wolken</button>
@@ -236,9 +258,15 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
           <div class="lg3" id="lg3"></div>
           <p class="note">Stormroutes zweven hoger naarmate de storm sterker was. Aardbevingen staan op hun echte diepte onder het oppervlak.</p>
         </section>
-        <section class="box"><h2>Orkanen, cyclonen en stormen<small>NASA EONET</small></h2><ul class="list" id="l3st"><li>Laden…</li></ul></section>
-        <section class="box"><h2>Aardbevingen en tsunami<small>USGS</small></h2><ul class="list" id="l3eq"><li>Laden…</li></ul>
+        <section class="box" data-s="st"><h2>Orkanen, cyclonen en stormen<small>NASA EONET</small></h2><ul class="list" id="l3st"><li>Laden…</li></ul></section>
+        <section class="box" data-s="to"><h2>Tornado's<small>NWS (VS)</small></h2><ul class="list" id="l3to"><li>Laden…</li></ul>
+          <p class="note">Alleen de VS geeft tornadowaarschuwingen als open data. Voor Europa bestaat geen gratis live bron; meldingen achteraf staan bij <a href="https://eswd.eu" target="_blank" rel="noopener" style="color:inherit">ESWD</a>.</p></section>
+        <section class="box" data-s="li"><h2>Onweer<small>EUMETSAT</small></h2><div id="l3li"><p class="note">Laden…</p></div></section>
+        <section class="box" data-s="fi"><h2>Bosbranden<small>NASA</small></h2><ul class="list" id="l3fi"><li>Laden…</li></ul></section>
+        <section class="box" data-s="eq"><h2>Aardbevingen en tsunami<small>USGS</small></h2><ul class="list" id="l3eq"><li>Laden…</li></ul>
           <div class="links" style="margin-top:8px"><a href="https://www.tsunami.gov/" target="_blank" rel="noopener">tsunami.gov</a><a href="https://www.gdacs.org/" target="_blank" rel="noopener">GDACS</a></div></section>
+        <section class="box" data-s="nl"><h2>Bevingen Nederland<small>KNMI, 30 dagen</small></h2><ul class="list" id="l3nl"><li>Laden…</li></ul></section>
+        <section class="box"><h2>Bronnen<small>hoe vers</small></h2><ul class="src" id="src3"></ul></section>
       </div>
     </aside>
   </div>
@@ -252,6 +280,11 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
         <select id="spd" aria-label="Snelheid"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
         <label for="op" class="note" style="margin:0">Dekking</label><input class="op" id="op" type="range" min="0.3" max="1" step="0.05" value="0.8" aria-label="Dekking radar">
       </div>
+    </div>
+    <div class="tl3">
+      <button class="play" id="play3" type="button" aria-label="Afspelen">▶</button>
+      <input id="t3" type="range" min="0" max="1000" value="1000" aria-label="Tijd">
+      <div class="tlab"><b id="t3t">nu</b><small id="t3r">alles getoond</small></div>
     </div>
     <div class="tick"><b>Meldingen</b><div class="run" id="run"><span><em>Laden…</em></span></div></div>
   </footer>
@@ -438,7 +471,7 @@ setInterval(()=>{if(!document.hidden)loadLocal()},10*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadRadar()}});
 new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
 const hs=location.hash;
-if(hs.startsWith('#3d')){if(hs==='#3d-stormen')store.set('radar-3df',{st:true,eq:false,ts:false});if(hs==='#3d-bevingen')store.set('radar-3df',{st:false,eq:true,ts:false});setMode(true)}
+if(hs.startsWith('#3d')){const F=(o)=>store.set('radar-3df2',Object.assign({st:false,to:false,li:false,fi:false,eq:false,nl:false,ts:false},o));if(hs==='#3d-stormen')F({st:true,to:true,li:true});if(hs==='#3d-bevingen')F({eq:true,nl:true,ts:true});if(hs==='#3d-branden')F({fi:true});setMode(true)}
 }
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>

@@ -42,7 +42,7 @@
 .optp{position:absolute;left:0;top:calc(100% + 8px);z-index:1001;display:grid;gap:10px;width:max-content;max-width:min(92vw,440px);padding:12px;border:1.5px solid #3f7a89;border-radius:14px;background:#0b2f39;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 header:has(.opts[open]){overflow:visible}
 .chip.radarl{display:inline-flex;align-items:center;text-decoration:none;font-weight:700;border-color:var(--alarm)}
-.to3d{display:inline-block;margin:-4px 0 10px;font-size:14px;font-weight:700;color:light-dark(#b8410e,#ff8a55);text-decoration:none}
+.to3d{display:inline-block;margin:-4px 16px 10px 0;font-size:14px;font-weight:700;color:light-dark(#b8410e,#ff8a55);text-decoration:none}
 .to3d:hover{text-decoration:underline}
 @media(max-width:600px){.opts[open]{flex-basis:100%}.optp{position:static;margin-top:8px;max-width:none;width:auto}}
 .qres{position:absolute;top:48px;left:0;z-index:1000;background:#fff;color:#0b2128;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);min-width:300px;overflow:hidden}
@@ -319,19 +319,19 @@ body.calm .k-drop,body.calm .k-flake,body.calm .k-flash{display:none}
   </section>
   <section class="card dmap">
     <h2>Rampenkaart<small id="msrc">rampen, stormroutes en aardbevingen, live</small></h2>
-    <a class="to3d" href="radar.html#3d">Bekijk orkanen, cyclonen en aardbevingen op de 3D-aarde →</a>
+    <a class="to3d" href="radar.html#3d">Bekijk orkanen, tornado's, onweer, bosbranden en aardbevingen op de 3D-aarde →</a>
     <div id="dm"></div>
     <div class="mleg" id="mleg"></div>
   </section>
   <section class="card dis">
     <h2>Rampen wereldwijd<small id="dsrc">laden…</small></h2>
-    <a class="to3d" href="radar.html#3d-stormen">Orkanen en cyclonen in 3D →</a>
+    <a class="to3d" href="radar.html#3d-stormen">Orkanen, tornado's en onweer in 3D →</a> <a class="to3d" href="radar.html#3d-branden">Bosbranden in 3D →</a>
     <div class="filters" id="filt"></div>
     <div id="gd"><p>Laden…</p></div>
   </section>
   <section class="card eq">
     <h2>Aardbevingen en tsunami<small>USGS, M4,5+ afgelopen 24 uur</small></h2>
-    <a class="to3d" href="radar.html#3d-bevingen">Aardbevingen op hun diepte in 3D →</a>
+    <a class="to3d" href="radar.html#3d-bevingen">Aardbevingen, bevingen in Nederland en tsunami in 3D →</a>
     <div id="eq"><p>Laden…</p></div>
   </section>
   <section class="card links">
