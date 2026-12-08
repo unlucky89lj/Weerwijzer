@@ -111,6 +111,16 @@ a.tile:hover{transform:translateY(-3px)}
 .wc .kern{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--soft)}
 .wc .kern b{color:var(--ink)}
 .wc .kern .hot b{color:var(--acc)}
+.wc .nowc{display:grid;grid-template-columns:minmax(0,1fr) 120px;grid-template-rows:auto auto;gap:0 10px;align-items:end;font-size:13px;color:var(--soft)}
+.wc .nowc>span{grid-row:1/3;display:flex;align-items:center;gap:6px;align-self:center}
+.wc .nowc>span svg{width:18px;height:18px;flex:none}
+.wc .nowc b{color:var(--ink);font-weight:600}
+.wc .nowc.wet b{color:#8cc8ff;font-weight:800}
+.wc .nbar{display:flex;align-items:flex-end;gap:2px;height:22px;border-bottom:1px solid var(--line)}
+.wc .nbar i{flex:1;background:#5aa9f0;border-radius:2px 2px 0 0;min-height:0}
+.wc .nlab{display:flex;justify-content:space-between;font-size:10px;line-height:1.3}
+.wc .nowc.dry{grid-template-columns:1fr}
+@media(max-width:380px){.wc .nowc:not(.dry){grid-template-columns:minmax(0,1fr) 84px}}
 .wc .hrs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(38px,1fr);gap:2px;overflow-x:auto;scrollbar-width:thin;background:rgba(0,0,0,.2);border-radius:10px;padding:6px 4px}
 .wc .hr{display:grid;justify-items:center;gap:1px;font-size:11px;color:var(--soft);line-height:1.2}
 .wc .hr svg{width:20px;height:20px}
@@ -182,6 +192,10 @@ a.tile:hover{transform:translateY(-3px)}
 .cam .badge,.cam .camt{position:absolute;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;pointer-events:none}
 .cam .sline a{margin-inline-start:auto;flex:none;color:#a9b8c6;text-decoration:none;font-size:12px}
 .cam .sline a:hover,.cam .sline a:focus-visible{color:#fff}
+.cam .sline .bell{margin-inline-start:auto;flex:none;border:0;background:rgba(255,255,255,.08);border-radius:7px;padding:2px 6px;font-size:13px;line-height:1.3;cursor:pointer;filter:grayscale(1);opacity:.7}
+.cam .sline .bell.on{filter:none;opacity:1;background:rgba(61,220,151,.18)}
+.cam .sline .bell:hover{opacity:1}
+.cam .sline .bell+a{margin-inline-start:0}
 .cam .badge{left:8px;bottom:8px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center;gap:6px}
 .cam .badge i{width:7px;height:7px;border-radius:50%;background:#ff3b30;animation:pulse 1.6s infinite}
 .cam .camt{right:8px;top:8px}
@@ -189,7 +203,7 @@ a.tile:hover{transform:translateY(-3px)}
 .cam .surf{flex:none;padding:8px 10px 10px;display:grid;gap:6px;background:linear-gradient(#111d28,#0b1219);font-size:13px}
 .cam .sline{display:flex;align-items:center;gap:8px;line-height:1.2;white-space:nowrap}
 .cam .sline>b{flex:none}
-.cam .sline>span:last-child{color:#a9b8c6;overflow:hidden;text-overflow:ellipsis}
+.cam .sline>span:last-of-type{color:#a9b8c6;overflow:hidden;text-overflow:ellipsis}
 .cam .sscore{flex:none;border-radius:6px;padding:1px 7px;font-weight:800;color:#06231a;background:#3ddc97}
 .cam .sscore.mid{background:#f5c518;color:#2a2000}.cam .sscore.low{background:#ff8a65;color:#3a1000}
 .cam .sstats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
@@ -198,7 +212,7 @@ a.tile:hover{transform:translateY(-3px)}
 .cam .sstats span{display:block;font-size:10.5px;color:#a9b8c6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes pulse{50%{opacity:.3}}
 @container (max-width:439px){.cam .sstats{grid-template-columns:repeat(3,minmax(0,1fr))}.cam .sstats>:nth-child(n+4){display:none}}
-@container (max-width:259px){.cam .sline>span:last-child{display:none}.cam .camt{display:none}}
+@container (max-width:259px){.cam .sline>span:last-of-type{display:none}.cam .camt{display:none}}
 @container (max-height:279px){.cam .sstats{display:none}}
 @container (max-height:150px){.cam .surf{display:none}}
 /* F1-blok */
@@ -523,7 +537,8 @@ function summarize(name,j){
   let minT=null,minAt='';temps.forEach((v,k)=>{if(minT===null||v<minT){minT=v;minAt=H.time[i+1+k]}});
   const di=D.time.indexOf(c.time.slice(0,10));
   const hours=i>=0?H.time.slice(i+1,i+13).map((t,k)=>({t,temp:H.temperature_2m[i+1+k],code:H.weather_code[i+1+k],day:H.is_day[i+1+k],pr:H.precipitation[i+1+k]})):[];
-  return{name,c,yT,hours,snow:i>=0?sum(H.snowfall,i-23,i+1):0,rain24:next.reduce((a,b)=>a+b,0),firstWet:firstWet>=0?H.time[i+1+firstWet]:'',
+  const Q=j.minutely_15,nowc=Q&&Array.isArray(Q.time)?{t:Q.time,p:Q.precipitation}:null;
+  return{name,c,yT,hours,nowc,snow:i>=0?sum(H.snowfall,i-23,i+1):0,rain24:next.reduce((a,b)=>a+b,0),firstWet:firstWet>=0?H.time[i+1+firstWet]:'',
     minT,minAt,sunrise:D.sunrise[di],sunset:D.sunset[di],day:D.daylight_duration[di]}}
 let wData=null,wOk=false,wTok=0;
 const wOpen=new Set();
@@ -532,6 +547,21 @@ function hoursHTML(w){
   if(!Array.isArray(w.hours)||!w.hours.length)return '';
   return `<div class="hrs" aria-label="Verwachting komende 12 uur">${w.hours.map(h=>{const[ic,ds]=wInfo(+h.code,+h.day===1);
     return `<div class="hr" title="${esc(ds)}"><span>${hhmm(h.t)}</span>${W_ICONS[ic]}<b>${r0(h.temp)}°</b><i>${+h.pr>=0.1?f1(h.pr):''}</i></div>`}).join('')}</div>`}
+/* regen komend uur: neerslag per kwartier (Open-Meteo, weermodel per 15 min; geen radar). Tijden zijn Nederlandse tijd zonder zone */
+const nlNow=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Amsterdam'}));
+function nowcHTML(w){
+  const q=w.nowc;if(!q||!q.t||!q.t.length)return '';
+  const now=+nlNow(),Q=q.t.map((t,k)=>({s:+new Date(t),p:+q.p[k]||0})).filter(x=>x.s+15*6e4>now).slice(0,8);
+  if(Q.length<4)return '';
+  const wet=x=>x.p>=0.1,hr=Q.slice(0,4),fw=Q.findIndex(wet),nowWet=wet(Q[0])&&Q[0].s<=now+5*6e4;
+  const at=x=>new Date(x.s).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+  let txt,cls='';
+  if(nowWet){const dry=Q.findIndex(x=>!wet(x));txt=dry<0?'Regen houdt de komende 2 uur aan':`Regent nu, droog rond ${at(Q[dry])}`;cls=' wet'}
+  else if(fw>=0&&fw<4){const m=Math.max(5,Math.round((Q[fw].s-now)/6e4/5)*5),mm=hr.reduce((a,x)=>a+x.p,0);txt=`Regen over ${m} min (${f1(mm)} mm komend uur)`;cls=' wet'}
+  else if(fw>=0)txt=`Komend uur droog, regen rond ${at(Q[fw])}`;
+  else txt='Komende 2 uur droog';
+  const bars=fw<0?'':`<div class="nbar" aria-hidden="true">${Q.map(x=>{const h=x.p<0.1?0:Math.min(100,22+Math.sqrt(x.p/2)*78);return `<i title="${at(x)}: ${f1(x.p)} mm" style="height:${h}%"></i>`}).join('')}</div><div class="nlab" aria-hidden="true"><span>nu</span><span>+1 u</span><span>+2 u</span></div>`;
+  return `<div class="nowc${cls}${fw<0?' dry':''}" data-nowc="${esc(w.name)}"><span>${LI.rain}<b>${txt}</b></span>${bars}</div>`}
 function cardHTML(w){
   const c=w.c,[ic,desc]=wInfo(+c.weather_code,+c.is_day===1),gust=r0(c.wind_gusts_10m),wind=r0(c.wind_speed_10m);
   let cmp='';if(w.yT!=null){const d=Math.round(+c.temperature_2m-w.yT);cmp=d===0?'even warm als gisteren':`${Math.abs(d)}° ${d<0?'kouder':'warmer'} dan gisteren`}
@@ -546,6 +576,7 @@ function cardHTML(w){
   return `<div class="wc"><div class="top2">${W_ICONS[ic]}<span class="big">${f1(c.temperature_2m)}°</span>
    <div class="desc"><a href="${WX_LINK}" target="_blank" rel="noopener">${esc(w.name)}</a><span>${esc(desc)} · voelt als ${f1(c.apparent_temperature)}°${cmp?` · ${cmp}`:''}</span></div><small class="src">Open-Meteo</small></div>
   <div class="kern"><span>Wind <b>${dirName(c.wind_direction_10m)} ${bft(+c.wind_speed_10m)} Bft</b></span><span${gust>=60?' class="hot"':''}>Stoten <b>${gust} km/u</b></span><span><b>${rainShort}</b></span><span>Fiets <span class="score">${bikeScore(c,wetSoon)}/10</span></span></div>
+  ${nowcHTML(w)}
   ${hoursHTML(w)}
   ${alerts.map(([k,t])=>`<div class="alert ${k}"><b>${t}</b> <span>(eigen inschatting, geen KNMI)</span></div>`).join('')}
   <details data-wx="${esc(w.name)}"${wOpen.has(w.name)?' open':''}><summary>Meer details</summary><div class="more">
@@ -577,7 +608,7 @@ async function loadWx(){
   if(!places.length){wData=null;wOk=false;drawWx();applyTheme();return}
   try{
     const list=await Promise.all(places.map(async p=>{
-      const u=`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,relative_humidity_2m,cloud_cover,is_day&hourly=temperature_2m,precipitation,snowfall,weather_code,is_day&daily=sunrise,sunset,daylight_duration&past_days=1&forecast_days=2&wind_speed_unit=kmh&timezone=Europe%2FAmsterdam`;
+      const u=`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,relative_humidity_2m,cloud_cover,is_day&minutely_15=precipitation&past_minutely_15=1&forecast_minutely_15=9&hourly=temperature_2m,precipitation,snowfall,weather_code,is_day&daily=sunrise,sunset,daylight_duration&past_days=1&forecast_days=2&wind_speed_unit=kmh&timezone=Europe%2FAmsterdam`;
       const r=await fetch(u);if(!r.ok)throw new Error(r.status);return summarize(p.name,await r.json())}));
     if(tok!==wTok)return;
     wData={at:Date.now(),list};wOk=true;try{localStorage.setItem(KEY+'.wx3',JSON.stringify(wData))}catch(e){}
@@ -815,7 +846,7 @@ function surfHTML(){
   if(surf===null)return `<div class="sline"><b>Surf ${CAM.spot}</b><span>Surfcondities laden…</span>${camLink()}</div>`;
   if(!surf)return `<div class="sline"><b>Surf ${CAM.spot}</b><span>Surfcondities nu niet beschikbaar</span>${camLink()}</div>`;
   const v=surfInfo(),cls=v.s>=6?'':v.s>=4?' mid':' low';
-  return `<div class="sline"><span class="sscore${cls}">${v.s}/10</span><b>${v.lbl}</b><span>${esc(v.tip)} · ${v.suit}</span>${camLink()}</div>
+  return `<div class="sline"><span class="sscore${cls}">${v.s}/10</span><b>${v.lbl}</b><span>${esc(v.tip)} · ${v.suit}</span>${bellHTML()}${camLink()}</div>
   <div class="sstats"><div><b>${f1(v.h)} m</b><span>Golven</span></div><div><b>${r0(v.per)} s</b><span>Periode</span></div><div><b>${r0(v.ws)} km/u</b><span>${v.wt} ${dirName(v.wd)}</span></div>
    <div><b>${dirName(surf.m.swell_wave_direction)}</b><span>Swell uit</span></div><div><b>${r0(v.water)}°</b><span>Water</span></div><div><b>${r0(surf.f.temperature_2m)}°</b><span>Lucht</span></div></div>`}
 function camHTML(x,i){
@@ -830,9 +861,27 @@ async function loadSurf(){
   try{const [m,f]=await Promise.all([
     get(`https://marine-api.open-meteo.com/v1/marine?latitude=${CAM.lat}&longitude=${CAM.lon}&current=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_period,swell_wave_direction,sea_surface_temperature&timezone=auto`),
     get(`https://api.open-meteo.com/v1/forecast?latitude=${CAM.lat}&longitude=${CAM.lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,is_day&wind_speed_unit=kmh&timezone=auto`)]);
-    surf={m:m.current,f:f.current}}catch(e){if(!surf)surf=false}
+    surf={m:m.current,f:f.current};surfToSW()}catch(e){if(!surf)surf=false}
   document.querySelectorAll('[data-surf]').forEach(el=>el.innerHTML=surfHTML());
 }
+/* surfmelding (score 7+ in Fish Hoek, max 1x per dag): de service worker toont de melding en onthoudt de dag */
+const SW_OK='serviceWorker' in navigator&&'Notification' in window&&(location.protocol==='https:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+const bellOn=()=>SW_OK&&localStorage.getItem(KEY+'.surfAlert')==='1'&&Notification.permission==='granted';
+const bellHTML=()=>SW_OK&&!editing?`<button class="bell${bellOn()?' on':''}" type="button" data-surfbell aria-pressed="${bellOn()}" title="${bellOn()?'Surfmelding staat aan (score 7+). Klik om uit te zetten':'Melding als de surf in '+CAM.spot+' 7/10 of beter is'}">${bellOn()?'🔔':'🔕'}</button>`:'';
+function surfToSW(){
+  if(!bellOn()||!surf||+surf.f.is_day!==1)return;const v=surfInfo();if(v.s<7)return;
+  navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({type:'surf',s:v.s,lbl:v.lbl,body:`Golven ${f1(v.h)} m, ${r0(v.per)} s · ${v.wt.toLowerCase()} ${dirName(v.wd)} ${r0(v.ws)} km/u`})).catch(()=>{})}
+async function toggleBell(){
+  const r=await navigator.serviceWorker.ready;
+  if(bellOn()){localStorage.removeItem(KEY+'.surfAlert');try{await r.periodicSync.unregister('surf')}catch(e){}}
+  else{const p=await Notification.requestPermission();
+    if(p!=='granted'){alert('Meldingen staan uit voor deze site. Zet ze aan in de browserinstellingen om de surfmelding te gebruiken.');return}
+    localStorage.setItem(KEY+'.surfAlert','1');
+    /* achtergrondcheck: alleen Chrome/Edge op een geïnstalleerde app; de browser bepaalt hoe vaak (ongeveer 2-3x per dag) */
+    try{if(r.periodicSync){const st=await navigator.permissions.query({name:'periodic-background-sync'});if(st.state==='granted')await r.periodicSync.register('surf',{minInterval:6*3600*1000})}}catch(e){}
+    surfToSW()}
+  document.querySelectorAll('[data-surf]').forEach(el=>el.innerHTML=surfHTML())}
+if(SW_OK)navigator.serviceWorker.register('startpagina-sw.js',{scope:'./startpagina.html'}).catch(()=>{});
 /* livestream stoppen als het tabblad verborgen is (scheelt data), weer starten als je terugkomt */
 document.addEventListener('visibilitychange',()=>document.querySelectorAll('.cam iframe').forEach(fr=>{const want=document.hidden?'about:blank':CAM.live;if(fr.getAttribute('src')!==want)fr.setAttribute('src',want)}));
 
@@ -842,6 +891,9 @@ let f1d=null,f1LiveKey='',f1View='auto';
 const f1Busy=()=>!!document.querySelector('.tile.f1.big');
 try{f1d=JSON.parse(localStorage.getItem(KEY+'.f1data'))}catch(e){}
 const F1S=[['FirstPractice','VT1',60],['SecondPractice','VT2',60],['ThirdPractice','VT3',60],['SprintQualifying','Sprintkwalificatie',45],['Sprint','Sprint',60],['Qualifying','Kwalificatie',60]];
+/* reserve zolang de databron de nieuwe kalender nog niet heeft: seizoensopener 2027 volgens de kalender van F1 (gepubliceerd 16 sep 2026). Exacte tijden volgen via de databron */
+const F1OPEN={season:2027,name:'GP van Bahrein',loc:'Sakhir',race:'2027-03-14T12:00:00Z',
+  list:[['Testdagen','24–27 feb','2027-02-27T18:00:00Z'],['Sprint','za 13 mrt','2027-03-13T18:00:00Z'],['Race','zo 14 mrt','2027-03-14T18:00:00Z']]};
 const TEAMC={mercedes:'#27f4d2',red_bull:'#3671c6',ferrari:'#e8002d',mclaren:'#ff8000',aston_martin:'#229971',alpine:'#ff87bc',williams:'#64c4ff',rb:'#6692ff',sauber:'#52e252',audi:'#ff2d00',haas:'#b6babd',cadillac:'#c9a24a'};
 function f1Sessions(){const r=f1d&&f1d.race;if(!r)return[];
   const s=F1S.filter(([k])=>r[k]&&r[k].time).map(([k,n,d])=>({n,t:new Date(r[k].date+'T'+r[k].time),d}));
@@ -855,12 +907,15 @@ function f1Info(){
   if(!f1d)return '<p class="f1none">F1-gegevens nu niet beschikbaar.</p>';
   const r=f1d.race,ss=f1Sessions(),now=Date.now(),next=ss.find(s=>+s.t>now);
   let left='';
-  if(!r)left='<div class="f1next"><span>Seizoen</span><b>Afgelopen</b><em>Tot volgend jaar!</em></div>';
+  if(!r){const o=F1OPEN,t=new Date(o.race),d=Math.ceil((+t-now)/864e5);
+    left=+t>now?`<div class="f1next"><span>Seizoen ${o.season} · ${esc(o.loc)}</span><b>${esc(o.name)}</b><em>nog ${d} ${d===1?'dag':'dagen'}</em></div>
+    <ul class="f1ses">${o.list.map(([n,w,end])=>`<li class="${+new Date(end)<now?'done':''}"><span>${n}</span><span>${w}</span></li>`).join('')}</ul>`
+    :'<div class="f1next"><span>Seizoen</span><b>Afgelopen</b><em>Tot volgend jaar!</em></div>'}
   else{left=`<div class="f1next"><span>${esc(r.raceName.replace('Grand Prix','GP'))} · ${esc(r.Circuit.Location.locality)}</span>
      <b>${next?esc(next.n):'Afgelopen'}</b><em data-f1cd="${next?+next.t:''}">${next?f1Count(next.t):'Tot de volgende race!'}</em></div>
     <ul class="f1ses">${ss.map(s=>`<li class="${+s.t+s.d*6e4<now?'done':''}${next&&s===next?' nx':''}"><span>${esc(s.n)}</span><span>${f1When(s.t)}</span></li>`).join('')}</ul>`}
   const st=(f1d.standings||[]).slice(0,10).map(d=>`<li><i>${d.position}</i><span class="tm" style="background:${TEAMC[d.Constructors?.[0]?.constructorId]||'#777'}"></span><span class="nm">${esc(d.Driver.familyName)}</span><b>${d.points}</b></li>`).join('');
-  return `<div class="f1l">${left}</div>${st?`<div class="f1r"><div class="f1h">Stand na ronde ${esc(f1d.round||'')}</div><ol class="f1st">${st}</ol></div>`:''}`}
+  return `<div class="f1l">${left}</div>${st?`<div class="f1r"><div class="f1h">Stand ${esc(f1d.season||'')} na ronde ${esc(f1d.round||'')}</div><ol class="f1st">${st}</ol></div>`:''}`}
 function f1HTML(x,i){
   const live=f1Live(),showT=!editing&&(f1View==='tracker'||(f1View==='auto'&&!!live));
   return `<div class="tile f1${live?' live':''}" data-i="${i}" draggable="${editing}">
@@ -874,7 +929,10 @@ async function loadF1(){
   const get=u=>fetch(F1.api+u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
   try{const [n,s]=await Promise.all([get('next.json'),get('driverStandings.json')]);
     const L=s.MRData.StandingsTable.StandingsLists[0]||{};
-    f1d={race:n.MRData.RaceTable.Races[0]||null,standings:L.DriverStandings||[],round:L.round||'',at:Date.now()};
+    let race=n.MRData.RaceTable.Races[0]||null;
+    /* buiten het seizoen: eerste race van het nieuwe seizoen uit de kalender halen (zodra de databron die heeft) */
+    if(!race){const yr=n.MRData.RaceTable.season;try{const c=await fetch(F1.api.replace('current/','')+yr+'.json').then(r=>r.json());race=c.MRData.RaceTable.Races[0]||null}catch(e){}}
+    f1d={race,standings:L.DriverStandings||[],round:L.round||'',season:L.season||'',at:Date.now()};
     try{localStorage.setItem(KEY+'.f1data',JSON.stringify(f1d))}catch(e){}
   }catch(e){if(!f1d)f1d=false}
   f1LiveKey='';f1Tick();
@@ -1005,6 +1063,7 @@ $('askForm').addEventListener('submit',e=>{e.preventDefault();const v=$('askIn')
 /* klikken in raster */
 $('grid').addEventListener('click',e=>{
   if(e.target.closest('#addTile')){openTile(-1);return}
+  if(e.target.closest('[data-surfbell]')&&!editing){toggleBell();return}
   const cp=e.target.closest('[data-camplay]');if(cp&&!editing){camOn=true;document.querySelectorAll('[data-camplay]').forEach(b=>b.outerHTML=camIframe());return}
   const chip=e.target.closest('[data-chip]');if(chip&&!editing){spFilter=chip.dataset.chip;render();return}
   const f1v=e.target.closest('[data-f1v]');if(f1v&&!editing){const want=f1v.dataset.f1v;f1View=want===(f1Live()?'tracker':'info')?'auto':want;render();return}
@@ -1082,7 +1141,8 @@ function tick(){const d=new Date(),h=d.getHours(),hm=d.toLocaleTimeString('nl-NL
   const ds=d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('date').textContent=ds[0].toUpperCase()+ds.slice(1);
   camTime();f1Tick();
   /* elke minuut: zon/maan laten meeschuiven in het landschap */
-  const mk=d.getHours()*60+d.getMinutes();if(mk!==tick.m){if(tick.m!==undefined)applyTheme();tick.m=mk}}
+  const mk=d.getHours()*60+d.getMinutes();if(mk!==tick.m){if(tick.m!==undefined){applyTheme();
+    document.querySelectorAll('[data-nowc]').forEach(el=>{const w=wData&&wData.list&&wData.list.find(x=>x.name===el.dataset.nowc);if(w)el.outerHTML=nowcHTML(w)})}tick.m=mk}}
 tick();setInterval(tick,1000);
 
 applyTheme();render();drawWx();loadWx();loadSurf();loadF1();setInterval(()=>{loadWx();loadSurf()},15*60*1000);setInterval(loadF1,30*60*1000);
