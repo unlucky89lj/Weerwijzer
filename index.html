@@ -348,7 +348,8 @@ let st={n:'Amsterdam',lat:52.373,lon:4.89,layer:'wind',filt:'all',tile:0};
 try{const s=JSON.parse(localStorage.getItem('weer-alarm2')||'null');if(s&&isFinite(s.lat))st={...st,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem('weer-alarm2',JSON.stringify(st))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const nl=(x,d=1)=>(+x).toFixed(d).replace('.',',');
+const nl=(x,d=1)=>(+x).toFixed(d).replace(/^-(0(\.0+)?)$/,'$1').replace('.',',');
+const unesc=s=>{const t=document.createElement('textarea');t.innerHTML=String(s??'');return t.value};
 const wmo=c=>({0:'Helder',1:'Overwegend helder',2:'Half bewolkt',3:'Bewolkt',45:'Mist',48:'Rijpmist',51:'Lichte motregen',53:'Motregen',55:'Dichte motregen',56:'Onderkoelde motregen',57:'Onderkoelde motregen',61:'Lichte regen',63:'Regen',65:'Zware regen',66:'IJzel',67:'Zware ijzel',71:'Lichte sneeuw',73:'Sneeuw',75:'Zware sneeuw',77:'Sneeuwkorrels',80:'Lichte buien',81:'Buien',82:'Zware buien',85:'Sneeuwbuien',86:'Zware sneeuwbuien',95:'Onweer',96:'Onweer met hagel',99:'Zwaar onweer met hagel'}[c]||'Onbekend');
 const dir=d=>['N','NO','O','ZO','Z','ZW','W','NW'][Math.round(d/45)%8];
 const bft=k=>{const i=[1,6,12,20,29,39,50,62,75,89,103,118].findIndex(v=>k<v);return i<0?12:i};
@@ -556,20 +557,25 @@ const EON={severeStorms:'TC',wildfires:'WF',floods:'FL',volcanoes:'VO',earthquak
 const ord={hi:0,mid:1,'':2};
 let GD=null;
 async function gdacs(){
-  // 1e keus GDACS (met alarmniveau); lukt dat niet, dan NASA EONET
-  try{const r=await fetch('https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP');if(!r.ok)throw 0;
-    const LV={Red:['hi','Rood'],Orange:['mid','Oranje'],Green:['','Groen']};
-    GD=((await r.json()).features||[]).filter(f=>f.geometry?.type==='Point').map(f=>{const p=f.properties||{},l=LV[p.alertlevel]||['',p.alertlevel||''],c=f.geometry.coordinates;return{t:p.eventtype,name:p.name,where:p.country,date:String(p.fromdate||''),url:p.url?.report,lv:l[0],lt:l[1],lat:c[1],lon:c[0]}});
-    $('dsrc').textContent='GDACS';renderGd();setAlerts('gd',GD.filter(x=>x.lv==='hi').map(x=>({t:`Rode GDACS-melding: ${TYPES[x.t]||x.t}, ${x.name}`,lat:x.lat,lon:x.lon,z:5})));return}catch(e){}
-  try{const r=await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=60&limit=300');if(!r.ok)throw 0;
-    GD=((await r.json()).events||[]).map(e=>{const g=(e.geometry||[]).at(-1)||{},t=EON[e.categories?.[0]?.id]||'',m=g.magnitudeValue,u=g.magnitudeUnit||'';
+  // NASA EONET is de lijst (snel, compleet); GDACS levert de oranje en rode meldingen met alarmniveau erbovenop.
+  // GDACS-API: oude /MAP werkt niet meer, /SEARCH wel. Alleen oranje/rood, want alles samen duurt ~30 s en stopt bij 100.
+  let E=[],G=[],ok=0;
+  const show=()=>{GD=[...G,...E.filter(x=>!G.some(g=>g.t===x.t&&Math.abs(g.lat-x.lat)<2&&Math.abs(g.lon-x.lon)<2))];
+    $('dsrc').textContent=[ok&2?'GDACS':'',ok&1?'NASA EONET':''].filter(Boolean).join(' + ');renderGd()};
+  const fd=new Date(Date.now()-14*864e5).toISOString().slice(0,10),LV={Red:['hi','Rood'],Orange:['mid','Oranje']};
+  const pG=fetch(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;DR;WF&alertlevel=Orange;Red&fromdate=${fd}`,{signal:AbortSignal.timeout?.(30000)}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+    G=(j.features||[]).filter(f=>f.geometry?.type==='Point'&&(f.properties?.iscurrent==='true'||Date.parse(f.properties?.todate)>Date.now()-3*864e5)).map(f=>{const p=f.properties,l=LV[p.alertlevel]||['',p.alertlevel||''],c=f.geometry.coordinates;return{t:p.eventtype,name:p.name,where:p.country,date:String(p.fromdate||''),url:p.url?.report,lv:l[0],lt:l[1],lat:c[1],lon:c[0]}});
+    ok|=2;show();setAlerts('gd',G.filter(x=>x.lv==='hi').map(x=>({t:`Rode GDACS-melding: ${TYPES[x.t]||x.t}, ${x.name}`,lat:x.lat,lon:x.lon,z:5})))}).catch(()=>setAlerts('gd',[]));
+  const pE=fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=60&limit=300').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+    E=(j.events||[]).map(e=>{const g=(e.geometry||[]).at(-1)||{},t=EON[e.categories?.[0]?.id]||'',m=g.magnitudeValue,u=g.magnitudeUnit||'';
       let lv='',lt='Actief';
       if(t==='TC'&&m&&/kts/i.test(u)){const kmh=Math.round(m*1.852);lt=kmh+' km/u';lv=m>=64?'hi':m>=34?'mid':'';if(m>=64)lt='Orkaan · '+lt}
-      else if(m){lt=nl(m,m<10?1:0)+' '+u.replace('acres','acres')}
+      else if(m){const U={acres:[0.404686,'ha'],'NM^2':[3.4299,'km²']}[u]||[1,u],v=m*U[0];lt=nl(v,v<10?1:0)+' '+U[1]}
       const c=g.type==='Point'?g.coordinates:g.coordinates?.[0]?.[0]||[];
-      return{t,name:e.title,where:'',date:String(g.date||''),url:e.sources?.[0]?.url||e.link,lv,lt,lat:c[1],lon:c[0]}}).filter(x=>x.t);
-    $('dsrc').textContent='NASA EONET';renderGd();setAlerts('gd',[])}
-  catch(e){$('gd').innerHTML='<p class="err">Rampendata kon niet geladen worden. Ververs de pagina over een paar minuten.</p>'}
+      return{t,name:unesc(e.title),where:'',date:String(g.date||''),url:e.sources?.[0]?.url||e.link,lv,lt,lat:c[1],lon:c[0]}}).filter(x=>x.t);
+    ok|=1;show()}).catch(()=>{});
+  await Promise.allSettled([pG,pE]);
+  if(!ok)$('gd').innerHTML='<p class="err">Rampendata kon niet geladen worden. Ververs de pagina over een paar minuten.</p>';
 }
 function renderGd(){
   const cnt={};(GD||[]).forEach(x=>cnt[x.t]=(cnt[x.t]||0)+1);
