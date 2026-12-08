@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Weer & Alarm</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b3642">
+<meta name="theme-color" content="#0a1b22">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -234,17 +234,73 @@ body.calm .k-drop,body.calm .k-flake,body.calm .k-flash{display:none}
 .bs.good{background:#2f9e6b;color:#fff}.bs.ok{background:#f2c94c;color:#1a1300}.bs.bad{background:#e5533d;color:#fff}
 #notif[aria-pressed=true]{background:#e8f6f8;color:#0b2128}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:4000;max-width:min(92vw,420px);background:#0b2128;color:#fff;padding:12px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:15px}
+
+/* ===== Huisstijl (december 2026) =====
+   VOICE: rustig en zakelijk; eerst wat je nu moet weten, dan de rest.
+   COLOUR: donkere zeegrond, één accent (oranje) voor acties en gevaar; groen/geel/rood alleen als status.
+   LAYOUT: vlakke kopbalk met menu, titelregel met plaats, kaarten met kleine kopjes in hoofdletters. */
+:root{--bg:light-dark(#eef3f5,#07141a);--card:light-dark(#ffffff,#0c2129);--line:light-dark(#d3e2e7,#1a3742);--ink:light-dark(#0b2128,#eaf3f5);--muted:light-dark(#4a6670,#a9c1c8);--tile:light-dark(#eef5f6,#102c36);--sea:#0a1b22}
+#sky{display:none}
+header{background:#0a1b22;border-bottom:1px solid #1a3742;padding:calc(10px + env(safe-area-inset-top)) 0 10px;overflow:visible}
+@media(min-width:900px){header{position:sticky;top:0;z-index:1100}}
+.hd{justify-content:flex-start;gap:10px 18px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:19px;font-weight:800;color:#eaf3f5;text-decoration:none;min-height:44px}
+.brand .dot{width:12px;height:12px;border-radius:50%;background:var(--alarm);box-shadow:0 0 0 4px rgba(255,106,43,.18)}
+.nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;color:#a9c1c8;font-size:14px;font-weight:600;text-decoration:none}
+.nav a:hover,.nav a:focus-visible{background:#13303a;color:#fff}
+.srch{margin-left:auto}
+header button,header select,header .chip,header input,.opts summary{min-height:44px;border-radius:10px;border:1px solid #23434e;background-color:#07141a;-webkit-backdrop-filter:none;backdrop-filter:none;color:#eaf3f5}
+#q{width:220px;border-radius:10px}
+.chip.radarl{gap:8px;background:var(--alarm);border-color:var(--alarm);color:#1a0a02}
+.chip.radarl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2}
+.chip.radarl:hover{filter:brightness(1.08)}
+.optp{background:#0a1b22;border:1px solid #23434e}
+.ttl{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 20px;flex-wrap:wrap;padding-top:24px}
+.dt{margin:0 0 4px;font-size:13px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
+.dt .upd{color:inherit;font-size:inherit}
+h1{font-size:clamp(28px,3.4vw,36px);letter-spacing:-.5px}
+.ttl .chip,.ttl button,.ttl select{min-height:44px;border-radius:22px;border:1px solid var(--line);color:var(--ink);background:transparent;padding:0 16px}
+.ttl .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ttl select{background:var(--card)}
+.ttl .favc .chip:first-child{border-radius:22px 0 0 22px}.ttl .favc .x{border-radius:0 22px 22px 0;padding:0 12px}
+main{padding:16px 0 48px}
+.grid{gap:16px}
+section[id]{scroll-margin-top:84px}
+.card{border-radius:16px;padding:20px}
+.card h2{font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.card h2{justify-content:flex-start}
+.card h2>small,.card h2>.to3d{margin-left:auto}
+.card h2 small{text-transform:none;letter-spacing:0;font-size:12px}
+.card h2 #pn{color:var(--ink)}
+.now.skyon h2,.now.skyon h2 #pn{color:rgba(255,255,255,.9)}
+.stat,.wd,.day,.tt li,.zeb a{background:var(--tile)}
+.stat b{font-size:18px}
+.layers .chip,.filters .chip,.zeb a,.radar .zeh select,.lk a{min-height:44px}
+.layers .chip,.filters .chip{border-radius:22px}
+.satp{width:44px;height:44px}
+.lk a{border-radius:22px}
+.world{grid-column:span 12}
+.world h2 .to3d{margin:0;text-transform:none;letter-spacing:0;font-size:14px}
+.wg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px}
+.wt{display:flex;flex-direction:column;gap:6px;min-height:150px;padding:16px;border-radius:14px;background:var(--tile);border:1px solid var(--line);color:inherit;text-decoration:none}
+.wt:hover,.wt:focus-visible{border-color:var(--alarm)}
+.wt .lb{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--muted)}
+.wt .lb i{width:8px;height:8px;border-radius:50%;flex:none}
+.wt b{font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.4px}
+.wt span:not(.lb){font-size:13px;line-height:1.4}
+.wt small{margin-top:auto;font-size:12px;color:var(--muted)}
+@media(max-width:899px){.nav{order:3;flex-basis:100%}.srch{margin-left:0;flex:1 1 100%;flex-wrap:nowrap}#q{flex:1;width:auto}.opts summary{font-size:0;gap:0}.opts summary::before{font-size:18px}
+  .ttl{padding-top:16px}.ttl .pl,.ttl #places{flex-wrap:nowrap}.ttl .pl{width:100%;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.ttl .pl>*{flex:none}.ttl #places>*{flex:none}.srch:has(.opts[open]){flex-wrap:wrap}}
 </style>
 </head>
 <body>
 <header><div id="sky" aria-hidden="true"></div><div class="wrap hd">
-  <h1>Weer &amp; Alarm</h1>
-  <div class="ctrl" id="places"></div>
+  <a class="brand" href="./"><span class="dot" aria-hidden="true"></span>Weer &amp; Alarm</a>
+  <nav class="nav" aria-label="Onderdelen van de pagina"><a href="#nu">Nu</a><a href="#verwachting">Verwachting</a><a href="#kaarten">Kaarten</a><a href="#wereld">Wereldwijd</a><a href="#waarschuwingen">Waarschuwingen</a></nav>
   <div class="ctrl srch">
     <input id="q" type="search" placeholder="Zoek een plaats" autocomplete="off" aria-label="Zoek een plaats">
-    <button id="geo" type="button">Mijn locatie</button>
-    <button id="fav" type="button">Bewaar plek</button>
-    <a class="chip radarl" href="radar.html">Radar</a>
+    <a class="chip radarl" href="radar.html"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12 19 6"/></svg>Radar</a>
     <details class="opts" id="opts"><summary>Instellingen</summary>
       <div class="optp">
         <div class="ctrl">
@@ -261,15 +317,18 @@ body.calm .k-drop,body.calm .k-flake,body.calm .k-flash{display:none}
         </div>
       </div>
     </details>
-    <span class="upd" id="upd"></span>
     <div id="qres" class="qres" hidden></div>
   </div>
 </div></header>
 <div id="alerts" class="alerts" role="alert" hidden></div>
+<div class="wrap ttl">
+  <div><p class="dt"><span id="dt"></span> · <span class="upd" id="upd"></span></p><h1 id="pn2">Weer &amp; Alarm</h1></div>
+  <div class="ctrl pl"><div class="ctrl" id="places"></div><button id="geo" type="button">Mijn locatie</button><button id="fav" type="button">Bewaar plek</button></div>
+</div>
 
 <main><div class="wrap grid">
   <div class="edbar" id="edbar"><span>Pak een kaart vast en sleep hem naar een andere plek. Sleep de hoek rechtsonder om hem groter of kleiner te maken.</span><button id="edreset" type="button">Standaard</button><button id="eddone" class="done" type="button">Klaar</button></div>
-  <section class="card now">
+  <section class="card now" id="nu">
     <div id="sky2" class="sky2" aria-hidden="true"></div>
     <h2>Nu in <span id="pn">…</span><small id="src">Open-Meteo</small></h2>
     <div id="now"><p>Laden…</p></div>
@@ -284,7 +343,7 @@ body.calm .k-drop,body.calm .k-flake,body.calm .k-flash{display:none}
     <div id="rwb"><p>Laden…</p></div>
     <div id="rwtimes"></div>
   </section>
-  <section class="card week">
+  <section class="card week" id="verwachting">
     <h2>Komende 14 dagen<small id="wksrc">Open-Meteo</small></h2>
     <div class="wk" id="wk"><p>Laden…</p></div>
   </section>
@@ -293,7 +352,7 @@ body.calm .k-drop,body.calm .k-flake,body.calm .k-flash{display:none}
     <div class="ag" id="ag"><p>Laden…</p></div>
     <p class="note">Pollen zijn alleen beschikbaar voor Europa, en alleen in het seizoen dat ze vliegen.</p>
   </section>
-  <section class="card wmaps">
+  <section class="card wmaps" id="kaarten">
     <h2>Weerkaarten nu<small id="gsrc" title="De kaart gebruikt het ECMWF-model, &quot;Nu in&quot; het beste model voor jouw plek. Daardoor kunnen de getallen een paar graden verschillen. Plaatsnamen: GeoNames (CC-BY)">ECMWF-model, net als Windy · kan afwijken van "Nu in"</small></h2>
     <div class="two">
       <div><select id="v1" aria-label="Kaart links"></select><div class="gm" id="gm1"></div><div class="scale" id="sc1"></div><div class="sl" id="sl1"></div></div>
@@ -317,6 +376,10 @@ body.calm .k-drop,body.calm .k-flake,body.calm .k-flash{display:none}
       <a data-l="temperature" href="https://zoom.earth" target="_blank" rel="noopener">Temperatuur</a>
     </div>
   </section>
+  <section class="card world" id="wereld">
+    <h2>Wereldwijd<a class="to3d" href="radar.html#3d-stormen">Alles op de 3D-aarde →</a></h2>
+    <div class="wg" id="wg"><p>Laden…</p></div>
+  </section>
   <section class="card dmap">
     <h2>Rampenkaart<small id="msrc">rampen, stormroutes en aardbevingen, live</small></h2>
     <a class="to3d" href="radar.html#3d">Bekijk orkanen, tornado's, onweer, bosbranden en aardbevingen op de 3D-aarde →</a>
@@ -338,7 +401,7 @@ body.calm .k-drop,body.calm .k-flake,body.calm .k-flash{display:none}
     <h2>PDC DisasterAlert<small>live rampenkaart van het Pacific Disaster Center</small></h2>
     <iframe src="https://disasteralert.pdc.org/disasteralert/" title="PDC DisasterAlert" style="height:640px" loading="lazy"></iframe>
   </section>
-  <section class="card links">
+  <section class="card links" id="waarschuwingen">
     <h2>Officiële waarschuwingen<small>deze sites laten zich niet in een andere pagina tonen</small></h2>
     <div class="lk">
       <a class="a" href="https://www.knmi.nl/nederland-nu/weer/waarschuwingen" target="_blank" rel="noopener">KNMI waarschuwingen (gladheid, storm)</a>
@@ -380,7 +443,7 @@ const tNL=s=>String(s??'')
   .replace(/^Hurricane /i,'Orkaan ').replace(/^Typhoon /i,'Tyfoon ').replace(/^Wildfire /i,'Bosbrand ').replace(/^Forest fires? in /i,'Bosbrand in ')
   .replace(/^Drought in /i,'Droogte in ').replace(/^Flood in /i,'Overstroming in ').replace(/^Earthquake in /i,'Aardbeving in ').replace(/^Volcano /i,'Vulkaan ')
   .replace(/^(\d+) km ([NESW]{1,3}) of /,(m,k,d)=>`${k} km ${d.replace(/[NESW]/g,c=>({N:'N',E:'O',S:'Z',W:'W'})[c])} van `)
-  .replace(/\s{2,}/g,' ').replace(/(,\s*)+,/g,',').replace(/[,\s]+$/,'').replace(LRE,m=>LAND[m]);
+  .replace(/^(.+?) region$/i,'regio $1').replace(/\s{2,}/g,' ').replace(/(,\s*)+,/g,',').replace(/[,\s]+$/,'').replace(LRE,m=>LAND[m]);
 const wmo=c=>({0:'Helder',1:'Overwegend helder',2:'Half bewolkt',3:'Bewolkt',45:'Mist',48:'Rijpmist',51:'Lichte motregen',53:'Motregen',55:'Dichte motregen',56:'Onderkoelde motregen',57:'Onderkoelde motregen',61:'Lichte regen',63:'Regen',65:'Zware regen',66:'IJzel',67:'Zware ijzel',71:'Lichte sneeuw',73:'Sneeuw',75:'Zware sneeuw',77:'Sneeuwkorrels',80:'Lichte buien',81:'Buien',82:'Zware buien',85:'Sneeuwbuien',86:'Zware sneeuwbuien',95:'Onweer',96:'Onweer met hagel',99:'Zwaar onweer met hagel'}[c]||'Onbekend');
 const dir=d=>['N','NO','O','ZO','Z','ZW','W','NW'][Math.round(d/45)%8];
 const bft=k=>{const i=[1,6,12,20,29,39,50,62,75,89,103,118].findIndex(v=>k<v);return i<0?12:i};
@@ -390,7 +453,7 @@ function head(){
   $('places').innerHTML=places.map((p,i)=>`<button class="chip" data-i="${i}" aria-pressed="${p.n===st.n&&st.f1==null}">${p.n}</button>`).join('')+
     (st.fav||[]).map((p,i)=>`<span class="favc"><button class="chip" data-v="${i}" aria-pressed="${p.n===st.n&&st.f1==null}">${esc(p.n)}</button><button class="chip x" data-x="${i}" aria-label="Verwijder ${esc(p.n)}">&times;</button></span>`).join('')+
     `<select id="f1" aria-label="Formule 1 circuits"><option value="">F1-circuits 2026</option>${F1.map((r,i)=>`<option value="${i}" ${st.f1===i?'selected':''}>${i+1}. ${r[0]}, ${dNL(r[4])}${r[5]?' (afgelast)':i===nx?' (volgende race)':r[4]<today()?' (geweest)':''}</option>`).join('')}</select>`;
-  $('lat').value=nl(st.lat,3);$('lon').value=nl(st.lon,3);$('pn').textContent=st.n;
+  $('lat').value=nl(st.lat,3);$('lon').value=nl(st.lon,3);$('pn').textContent=st.n;$('pn2').textContent=st.n;
   $('layers').innerHTML=layers.map(([k,n])=>`<button class="chip" data-k="${k}" aria-pressed="${k===st.layer}">${n}</button>`).join('');
 }
 function maps(){
@@ -881,7 +944,41 @@ async function quakes(){
     $('eq').innerHTML=L.length?`<ul class="ev">${L.map(p=>`<li><span class="tag ${p.mag>=6.5?'hi':p.mag>=5.5?'mid':''}">M ${nl(p.mag)}</span><span><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.place)}</a>${p.tsunami?' · <b style="color:var(--alarm)">Tsunami-melding</b>':''}</span><span class="when">${new Date(p.time).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></li>`).join('')}</ul>`:'<p>Geen bevingen van M4,5 of zwaarder in de afgelopen 24 uur.</p>';
   }catch(e){$('eq').innerHTML='<p class="err">USGS-data kon niet geladen worden.</p>'}
 }
-function all(){weather();gdacs();quakes();hurricanes();raceWeekend();week();air();$('upd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
+/* Wereldwijd: vijf tegels met een kerngetal, elk met een link naar de 3D-aarde of de radar */
+const WT={
+  st:{lb:'Orkanen en cyclonen',c:'#f39a3d',src:'NASA EONET',href:'radar.html#3d-stormen'},
+  eq:{lb:'Aardbevingen',c:'#ff6a2b',src:'USGS, M4,5+ afgelopen week',href:'radar.html#3d-bevingen'},
+  nl:{lb:'Bevingen in Nederland',c:'#e8382a',src:'KNMI, afgelopen 30 dagen',href:'radar.html#3d-bevingen'},
+  fi:{lb:'Bosbranden',c:'#ffa94d',src:'NASA EONET, open meldingen',href:'radar.html#3d-branden'},
+  li:{lb:'Onweer',c:'#b6a4ff',src:'EUMETSAT, laatste 10 minuten',href:'radar.html'}};
+function wPut(){const g=$('wg');if(g)g.innerHTML=Object.values(WT).map(t=>`<a class="wt" href="${t.href}"><span class="lb"><i style="background:${t.c}"></i>${t.lb}</span><b>${t.big??'…'}</b><span>${esc(t.sub??'laden')}</span><small>${t.src}</small></a>`).join('')}
+async function world(){
+  wPut();const J=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
+  const fail=k=>()=>{WT[k].big='–';WT[k].sub='Kon niet geladen worden';wPut()};
+  J('https://eonet.gsfc.nasa.gov/api/v3/events?category=severeStorms&status=open&days=30').then(d=>{const e=d.events||[];
+    WT.st.big=e.length?e.length+' actief':'Geen';WT.st.sub=e.length?e.slice(0,3).map(x=>tNL(x.title)).join(', '):'Geen open stormen gemeld';wPut()}).catch(fail('st'));
+  J('https://eonet.gsfc.nasa.gov/api/v3/events?category=wildfires&status=open&days=30').then(d=>{const n=(d.events||[]).length;
+    WT.fi.big=n?n.toLocaleString('nl-NL')+(n===1?' brand':' branden'):'Geen';WT.fi.sub='Grote branden die nu gevolgd worden';wPut()}).catch(fail('fi'));
+  J('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson').then(d=>{const f=d.features||[];const m=f.reduce((a,b)=>!a||b.properties.mag>a.properties.mag?b:a,null);
+    WT.eq.big=f.length+(f.length===1?' beving':' bevingen');WT.eq.sub=m?`Zwaarste: M ${nl(m.properties.mag)}, ${tNL(m.properties.place)}`:'Geen bevingen van M4,5 of zwaarder';wPut()}).catch(fail('eq'));
+  const t0=new Date(Date.now()-30*864e5).toISOString().slice(0,19);
+  fetch(`https://rdsa.knmi.nl/fdsnws/event/1/query?starttime=${t0}&format=text&minlatitude=50.6&maxlatitude=54&minlongitude=2.8&maxlongitude=7.4`).then(r=>{if(r.status===204)return '';if(!r.ok)throw 0;return r.text()}).then(t=>{
+    const L=t.split('\n').filter(l=>l&&l[0]!=='#').map(l=>l.split('|')).filter(c=>c.length>12).map(c=>({t:new Date(c[1].endsWith('Z')?c[1]:c[1]+'Z'),m:+c[10],p:c[12]})).sort((a,b)=>b.t-a.t);
+    if(!L.length){WT.nl.big='Geen';WT.nl.sub='Geen bevingen gemeten'}else{const a=L[0];
+      WT.nl.big='M '+nl(a.m);WT.nl.sub=`Laatste: ${a.p}, ${a.t.toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}. ${L.length} in 30 dagen`}
+    wPut()}).catch(fail('nl'));
+  const im=new Image();im.crossOrigin='anonymous';im.onerror=fail('li');
+  im.onload=()=>{try{const W=1024,c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,W);
+    const p=x.getImageData(0,0,W,W).data,R=Math.PI/180;let best=null;
+    for(let y=0;y<W;y++)for(let i=0;i<W;i++){if(p[(y*W+i)*4+3]<30)continue;const la=80-160*(y+.5)/W,lo=-80+160*(i+.5)/W;
+      const d=12742*Math.asin(Math.sqrt(Math.sin((la-st.lat)*R/2)**2+Math.cos(st.lat*R)*Math.cos(la*R)*Math.sin((lo-st.lon)*R/2)**2));if(!best||d<best.d)best={d,la,lo}}
+    if(!best){WT.li.big='Geen';WT.li.sub='Geen bliksem boven Europa en Afrika'}else{
+      const b=Math.atan2(Math.sin((best.lo-st.lon)*R)*Math.cos(best.la*R),Math.cos(st.lat*R)*Math.sin(best.la*R)-Math.sin(st.lat*R)*Math.cos(best.la*R)*Math.cos((best.lo-st.lon)*R))/R;
+      WT.li.big=Math.round(best.d).toLocaleString('nl-NL')+' km';WT.li.sub=`Dichtstbijzijnde bliksem, ${dir((b+360)%360)} van ${st.n}`}
+    wPut()}catch(e){fail('li')()}};
+  im.src='https://view.eumetsat.int/geoserver/ows?service=WMS&request=GetMap&version=1.3.0&layers=mtg_fd:li_afa&styles=&crs=EPSG:4326&bbox=-80,-80,80,80&width=1024&height=1024&format=image/png&transparent=true&_='+Math.floor(Date.now()/3e5);
+}
+function all(){weather();gdacs();quakes();hurricanes();raceWeekend();week();air();world();$('dt').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('upd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
 function go(){save();head();maps();weather();drawMap();gLoad();raceWeekend();week();air();hurricanes()}
 
 $('places').addEventListener('click',e=>{
@@ -956,28 +1053,6 @@ document.getElementById('edit').addEventListener('click',()=>{setEdit(!document.
 document.getElementById('eddone').addEventListener('click',()=>setEdit(false));
 document.getElementById('edreset').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}
   const by=Object.fromEntries(cards.map(c=>[c.dataset.k,c]));cards.forEach(c=>{apply(c,0,0);grid.appendChild(c)});cards.forEach(label);kick()});
-}</script>
-<script>{
-/* ---------- lucht van kop tot onder "Nu in" ---------- */
-const hd=document.querySelector('header'),sk=document.getElementById('sky');
-function joinSky(){
-  const cs=[...document.querySelectorAll('main .grid>.card')],now=cs[0]&&cs[0].classList.contains('now')?cs[0]:null;
-  const on=!!now&&now.classList.contains('skyon');
-  if(document.body.classList.contains('skyjoin')!==on)document.body.classList.toggle('skyjoin',on);
-  const ch=on&&cs[1]&&cs[1].classList.contains('chart')?cs[1]:null;
-  cs.forEach(c=>{const w=c===ch;if(c.classList.contains('joined')!==w)c.classList.toggle('joined',w)});
-  if(on){const bot=Math.max(now.getBoundingClientRect().bottom,ch?ch.getBoundingClientRect().bottom:0);const h=Math.round(bot-hd.getBoundingClientRect().top+14);
-    hd.style.setProperty('--skyh',h+'px');sk.style.setProperty('--fall',(h+60)+'px')}
-  else{hd.style.removeProperty('--skyh');sk.style.setProperty('--fall',(hd.offsetHeight+60)+'px')}
-}
-addEventListener('resize',()=>requestAnimationFrame(joinSky));
-const n=document.querySelector('.card.now');
-const chc=document.querySelector('.card.chart');if(chc)new ResizeObserver(joinSky).observe(chc);
-if(n){new ResizeObserver(joinSky).observe(n);new MutationObserver(joinSky).observe(n,{attributes:true,attributeFilter:['class']})}
-new ResizeObserver(joinSky).observe(hd);
-const alb=document.getElementById('alerts');if(alb){new ResizeObserver(joinSky).observe(alb);new MutationObserver(joinSky).observe(alb,{attributes:true,attributeFilter:['hidden']})}
-new MutationObserver(joinSky).observe(document.querySelector('main .grid'),{childList:true});
-joinSky();
 }</script>
 <script>{
 /* ---------- links vanuit de widget: #now, #uur, #buien, #kaart ---------- */
