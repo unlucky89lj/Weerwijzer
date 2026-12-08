@@ -202,7 +202,10 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
   .tlab{min-width:84px}.tlab b{font-size:16px}
   .tools{top:auto;bottom:12px;transform:none;flex-direction:row}
   .tools button span{display:none}
-  .leg{bottom:66px}
+  .leg{bottom:66px;font-size:11px;padding:6px 8px;max-width:calc(100% - 24px);cursor:pointer}
+  .leg>i{width:150px}.leg div{gap:8px}
+  .leg:not(.open) b{display:none!important}
+  .leg:not(.open)::after{content:'tik voor uitleg ▾';display:block;margin-top:3px;font-size:10px;opacity:.75}
 }
 </style>
 </head>
@@ -237,7 +240,7 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
         <button id="tTilt" type="button" aria-pressed="false" aria-label="Schuine kijk"><svg viewBox="0 0 24 24"><path d="M7 5h10l4 14H3z"/><path d="M5 12h14M12 5v14"/></svg><span>Schuine kijk (3D-effect)</span></button>
         <button id="tSnd" type="button" aria-pressed="false" aria-label="Alarmgeluid"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg><span>Alarmgeluid</span></button>
       </div>
-      <div class="leg" aria-hidden="true">Neerslag (RainViewer)<i></i><div><span>zeer licht</span><span>licht</span><span>zwaarder</span></div><b class="lileg"><s></s>bliksem nu<span class="lia"><i></i><i></i><i></i></span>10 – 40 min geleden</b><b class="stleg"><s></s>orkaan: lijn = geweest (kleur = kracht), stippel = verwachting</b><b class="wzleg"><s></s>wind 60 / 90 / 120+ km/u, gearceerd = onzekerheid</b><b class="ctleg"><s></s>koude wolkentoppen: hoe kouder, hoe zwaarder</b></div>
+      <div class="leg" id="leg" aria-hidden="true">Neerslag (RainViewer)<i></i><div><span>zeer licht</span><span>licht</span><span>zwaarder</span></div><b class="lileg"><s></s>bliksem nu<span class="lia"><i></i><i></i><i></i></span>10 – 40 min geleden</b><b class="stleg"><s></s>orkaan: kleur = kracht, stippel = verwachting</b><b class="wzleg"><s></s>wind 60 / 90 / 120+ km/u</b><b class="ctleg"><s></s>koude wolkentoppen: hoe kouder, hoe zwaarder</b></div>
       <canvas id="globe" aria-label="3D-aarde met orkanen, tornado's, onweer, bosbranden, aardbevingen en tsunami"></canvas>
       <div class="tip" id="tip"></div>
       <div class="load3d" id="load3d">Aarde laden…</div>
@@ -416,21 +419,22 @@ new ResizeObserver(liSize).observe(map.getContainer());liSize();
 map.on('zoomstart',()=>liCv.style.opacity=0);map.on('zoomend',()=>liCv.style.opacity=1);
 /* Oudere inslagen (10, 20 en 30 minuten eerder) als vaste stippen geel → oranje → rood: zo zie je welke kant een bui op trekt. */
 let LIO=[],liTm=null;
+const MOB=matchMedia('(max-width:820px)').matches,IRMAX=MOB?1024:2048;   // telefoon: kleinere beelden, minder geheugen
 const LIA=['','#ffd84d','#ff9a3c','#e8483a'];
 const liImg=(t,W)=>new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';im.onerror=no;
-  im.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=W;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,W);ok(x.getImageData(0,0,W,W).data)};
+  im.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=W;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,W);const d=x.getImageData(0,0,W,W).data;c.width=c.height=0;ok(d)};   // canvas meteen vrijgeven: iOS ruimt dat zelf te laat op en sluit dan de pagina
   im.src='https://view.eumetsat.int/geoserver/ows?service=WMS&request=GetMap&version=1.3.0&layers=mtg_fd:li_afa&styles=&crs=EPSG:4326&bbox=-80,-80,80,80&width='+W+'&height='+W+'&format=image/png&transparent=true'+(t?'&time='+new Date(t).toISOString().replace('.000',''):'')+'&_='+Math.floor(Date.now()/3e5)});
 async function loadLightning(){
   try{const t=await (await fetch('https://view.eumetsat.int/geoserver/mtg_fd/li_afa/ows?service=WMS&request=GetCapabilities&version=1.3.0')).text();
     const m=/<Dimension name="time" default="([^"]+)"/.exec(t);liTm=m?Date.parse(m[1]):null}catch(e){liTm=null}
-  let p;try{p=await liImg(liTm,2048)}catch(e){LI=[];liInfo(false);return}
-  const W=2048;LI=[];
+  const W=MOB?1536:2048;let p;try{p=await liImg(liTm,W)}catch(e){LI=[];liInfo(false);return}
+  LI=[];
   for(let y=0;y<W;y++)for(let xx=0;xx<W;xx++){const i=(y*W+xx)*4;if(p[i+3]<30)continue;
     LI.push({lat:80-160*(y+.5)/W,lon:-80+160*(xx+.5)/W,it:Math.min(1,(1-p[i+1]/255)*1.4+p[i+3]/255*.3),ph:Math.random(),sp:.18+Math.random()*.35})}
   liT=Date.now();liInfo(true);liLoop();liClouds(true);
   if(!liTm)return;
   // oudere beelden: grover raster is genoeg voor vaste stippen
-  const O=[],seen=new Set(),V=1024;
+  const O=[],seen=new Set(),V=MOB?768:1024;
   for(const a of [1,2,3]){let q;try{q=await liImg(liTm-a*6e5,V)}catch(e){continue}
     for(let y=0;y<V;y++)for(let xx=0;xx<V;xx++){const i=(y*V+xx)*4;if(q[i+3]<30)continue;const k=y*V+xx;if(seen.has(k))continue;seen.add(k);
       O.push({lat:80-160*(y+.5)/V,lon:-80+160*(xx+.5)/V,a})}}
@@ -489,23 +493,24 @@ function liClouds(now){
     const pts=e-w>.3&&n-s>.3?[...LI,...LIO].filter(q=>q.lat>s&&q.lat<n&&q.lon>w&&q.lon<e):[];
     if(!pts.length){liCl=null;return off()}
     const key=[s,n,w,e].map(v=>v.toFixed(2)).join()+','+liT+','+LIO.length;if(liCl&&liCl.key===key)return;
-    const cl={s,n,w,e,key,edge:.03,W:Math.min(2048,map.getContainer().clientWidth)};liCl=cl;
+    const cl={s,n,w,e,key,edge:.03,W:Math.min(IRMAX,map.getContainer().clientWidth)};liCl=cl;
     irLoad(cl,()=>{if(liCl!==cl)return;
       const W=cl.c.width,H=cl.c.height,mk=document.createElement('canvas');mk.width=W;mk.height=H;const mx=mk.getContext('2d');
       const p1=L.CRS.EPSG3857.project(L.latLng(n,w)),p2=L.CRS.EPSG3857.project(L.latLng(s,e)),sx=W/(p2.x-p1.x),sy=H/(p2.y-p1.y);
       pts.forEach(q=>{const P=L.CRS.EPSG3857.project(L.latLng(q.lat,q.lon)),x=(P.x-p1.x)*sx,y=(P.y-p1.y)*sy,r=Math.max(6,40000/Math.cos(q.lat*Math.PI/180)*sx);   // ± 40 km om elke inslag
         const g=mx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');mx.fillStyle=g;mx.fillRect(x-r,y-r,2*r,2*r)});
-      const M=mx.getImageData(0,0,W,H).data,d=cl.px.data,o=new ImageData(W,H),E=o.data;
+      const M=mx.getImageData(0,0,W,H).data;mk.width=mk.height=0;const d=cl.px.data,o=new ImageData(W,H),E=o.data;
       for(let i=0;i<d.length;i+=4){const m=M[i+3]/255;if(m<.02)continue;const v=d[i];let a=Math.max(0,Math.min(1,(v-95)/110))**1.25,r=255,g=255,b=255;
         if(v>125){const k=Math.min(3.999,(v-125)/80*4),j=k|0,t=k-j,A=CTR[j],B=CTR[j+1];r=A[0]+(B[0]-A[0])*t;g=A[1]+(B[1]-A[1])*t;b=A[2]+(B[2]-A[2])*t;a=Math.max(a,.85)}else a*=.7;   // onweerswolken: schaal begint lager dan bij orkanen
         E[i]=r;E[i+1]=g;E[i+2]=b;E[i+3]=a*Math.min(1,m*1.2)*(d[i+3]/255)*255}
       cl.c.getContext('2d').putImageData(o,0,0);
-      cl.c.toBlob(bl=>{if(!bl||liCl!==cl)return;off();cl.url=URL.createObjectURL(bl);
+      cl.c.toBlob(bl=>{cl.c.width=cl.c.height=0;cl.px=null;if(!bl||liCl!==cl)return;off();cl.url=URL.createObjectURL(bl);
         liClL=L.imageOverlay(cl.url,L.latLngBounds([s,w],[n,e]),{pane:'stc',interactive:false,opacity:.9}).addTo(map);
         liClL.on('remove',()=>URL.revokeObjectURL(cl.url))})})
   },now?0:700)}
 map.on('moveend',()=>liClouds());
 $('tLi').addEventListener('click',()=>{opt.li=!opt.li;saveOpt();liBtn()});
+$('leg').addEventListener('click',()=>$('leg').classList.toggle('open'));
 
 /* ---------- orkanen en cyclonen ----------
    baan met een kleur per kracht (NASA EONET), verwachting + onzekerheid + windzones (GDACS),
@@ -570,7 +575,7 @@ function cone(P){
 const CTR=[[255,255,255],[255,220,120],[255,150,40],[235,60,30],[200,40,150]];
 function irLoad(cl,done){   // cl: {s,n,w,e} in graden (lengte -180..180)
   const p1=L.CRS.EPSG3857.project(L.latLng(cl.s,cl.w)),p2=L.CRS.EPSG3857.project(L.latLng(cl.n,cl.e));
-  const W=cl.W||Math.min(2048,Math.round(1400*(cl.e-cl.w)/28)),H=Math.min(2048,Math.round(W*(p2.y-p1.y)/(p2.x-p1.x))),im=new Image();im.crossOrigin='anonymous';
+  const W=cl.W||Math.min(IRMAX,Math.round(1400*(cl.e-cl.w)/28)),H=Math.min(IRMAX,Math.round(W*(p2.y-p1.y)/(p2.x-p1.x))),im=new Image();im.crossOrigin='anonymous';
   im.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0);
     try{cl.px=x.getImageData(0,0,W,H)}catch(e){return}cl.c=c;done(cl)};
   im.src=`https://view.eumetsat.int/geoserver/ows?service=WMS&request=GetMap&version=1.3.0&layers=mumi:worldcloudmap_ir108&styles=&crs=EPSG:3857&bbox=${p1.x.toFixed(0)},${p1.y.toFixed(0)},${p2.x.toFixed(0)},${p2.y.toFixed(0)}&width=${W}&height=${H}&format=image/png&_=${Math.floor(Date.now()/9e5)}`}
