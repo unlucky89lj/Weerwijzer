@@ -71,6 +71,11 @@ button{cursor:pointer}
 .lileg{display:flex;align-items:center;gap:6px;font-weight:500;margin-top:5px}
 .lileg s{width:9px;height:9px;border-radius:50%;background:#b6a4ff;box-shadow:0 0 6px 2px rgba(255,255,255,.7)}
 .noli .lileg{display:none}
+.stleg{display:flex;align-items:center;gap:6px;font-weight:500;margin-top:5px}.stleg s{width:16px;height:4px;border-radius:2px;background:linear-gradient(90deg,#2fb380,#f2c94c,#e8572a,#b04bd8)}.nost .stleg{display:none}
+.stw{display:grid;justify-items:center;pointer-events:auto}.stw svg{width:100%;height:auto;filter:drop-shadow(0 0 4px rgba(0,0,0,.6))}
+@media(prefers-reduced-motion:no-preference){.stw svg{animation:stspin 6s linear infinite}}@keyframes stspin{to{transform:rotate(-360deg)}}
+.stw b{margin-top:2px;font:700 12px/1.1 Archivo,sans-serif;color:#fff;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000,0 0 6px #000}
+.stw i{font:600 11px/1.1 Archivo,sans-serif;font-style:normal;color:#ffe2b8;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000}
 .licv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:420;transition:opacity .2s}
 .ringlab{color:#cfe6eb;font:700 11px/1 Archivo,sans-serif;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
 .homepin{width:16px;height:16px;border-radius:50%;background:var(--alarm);border:3px solid #fff;box-shadow:0 0 0 6px rgba(255,106,43,.25)}
@@ -216,11 +221,12 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
         <button id="tBase" type="button" aria-pressed="false" aria-label="Satellietfoto"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg><span>Satellietfoto</span></button>
         <button id="tIr" type="button" aria-pressed="false" aria-label="Wolken (Meteosat)"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 18z"/></svg><span>Wolken (Meteosat)</span></button>
         <button id="tLi" type="button" aria-pressed="true" aria-label="Bliksem"><svg viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6.5l-1.5 8.5 9-11.5H12z"/></svg><span>Bliksem (laatste 10 min)</span></button>
+        <button id="tSt" type="button" aria-pressed="true" aria-label="Orkanen en cyclonen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M4.5 10C6 4.5 14 3 18.5 7.5M19.5 14C18 19.5 10 21 5.5 16.5"/></svg><span>Orkanen en cyclonen</span></button>
         <button id="tRing" type="button" aria-pressed="true" aria-label="Afstandsringen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg><span>Afstandsringen</span></button>
         <button id="tTilt" type="button" aria-pressed="false" aria-label="Schuine kijk"><svg viewBox="0 0 24 24"><path d="M7 5h10l4 14H3z"/><path d="M5 12h14M12 5v14"/></svg><span>Schuine kijk (3D-effect)</span></button>
         <button id="tSnd" type="button" aria-pressed="false" aria-label="Alarmgeluid"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg><span>Alarmgeluid</span></button>
       </div>
-      <div class="leg" aria-hidden="true">Neerslag (RainViewer)<i></i><div><span>zeer licht</span><span>licht</span><span>zwaarder</span></div><b class="lileg"><s></s>bliksem, laatste 10 min (EUMETSAT)</b></div>
+      <div class="leg" aria-hidden="true">Neerslag (RainViewer)<i></i><div><span>zeer licht</span><span>licht</span><span>zwaarder</span></div><b class="lileg"><s></s>bliksem, laatste 10 min (EUMETSAT)</b><b class="stleg"><s></s>orkaan: route, kleur = kracht (NASA)</b></div>
       <canvas id="globe" aria-label="3D-aarde met orkanen, tornado's, onweer, bosbranden, aardbevingen en tsunami"></canvas>
       <div class="tip" id="tip"></div>
       <div class="load3d" id="load3d">Aarde laden…</div>
@@ -232,6 +238,7 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
       <div class="p-rad">
         <section class="box"><h2><span id="hname">Thuisbasis</span><small>Open-Meteo</small></h2><div id="now"><p class="note">Laden…</p></div></section>
         <section class="box"><h2>Bliksem nu<small>EUMETSAT</small></h2><div id="libox"><p class="note">Laden…</p></div></section>
+        <section class="box"><h2>Orkanen en cyclonen<small>NASA EONET</small></h2><ul class="list" id="st2"><li>Laden…</li></ul></section>
         <section class="box"><h2>Regen komende 2 uur<small>per kwartier</small></h2><div id="rain2"><p class="note">Laden…</p></div></section>
         <section class="box"><h2>Komende 24 uur<small>eigen inschatting</small></h2><ul class="risk" id="risk"><li><span class="lv">…</span><span>Laden…</span></li></ul>
           <p class="note">Rekent deze pagina zelf uit met Open-Meteo. Dit is geen officiële KNMI-waarschuwing.</p></section>
@@ -310,21 +317,21 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 /* thuisbasis: eigen keuze, anders de plek uit Weer & Alarm, anders Amsterdam */
 let home=store.get('radar-thuis',null);
 if(!home){const w=store.get('weer-alarm2',null);home=w&&isFinite(w.lat)&&isFinite(w.lon)?{n:w.n||'Thuis',lat:+w.lat,lon:+w.lon}:{n:'Amsterdam',lat:52.373,lon:4.89}}
-const opt=Object.assign({sat:false,ir:false,ring:true,tilt:false,snd:false,li:true,op:.8,spd:1},store.get('radar-opt',{}));
+const opt=Object.assign({sat:false,ir:false,ring:true,tilt:false,snd:false,li:true,st:true,op:.8,spd:1},store.get('radar-opt',{}));
 const saveOpt=()=>store.set('radar-opt',opt);
 
 setInterval(()=>{$('clk').textContent=new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})},1000);
 $('clk').textContent=new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
 
 /* ---------- kaart ---------- */
-const map=L.map('map',{zoomControl:true,worldCopyJump:true,minZoom:3,maxZoom:11}).setView([home.lat,home.lon],7);
+const map=L.map('map',{zoomControl:true,worldCopyJump:true,minZoom:3,maxZoom:18}).setView([home.lat,home.lon],7);
 map.zoomControl.setPosition('topright');
 map.createPane('labels');map.getPane('labels').style.zIndex=450;map.getPane('labels').style.pointerEvents='none';
 const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
-const baseDark=L.tileLayer(ESRI+'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Kaart &copy; Esri'});
-const baseSat=L.tileLayer(ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Beeld &copy; Esri'});
-const labDark=L.tileLayer(ESRI+'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,pane:'labels'});
-const labSat=L.tileLayer(ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,pane:'labels'});
+const baseDark=L.tileLayer(ESRI+'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:18,attribution:'Kaart &copy; Esri'});
+const baseSat=L.tileLayer(ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:18,attribution:'Beeld &copy; Esri'});
+const labDark=L.tileLayer(ESRI+'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:18,pane:'labels'});
+const labSat=L.tileLayer(ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:18,pane:'labels'});
 const ir=L.tileLayer.wms('https://view.eumetsat.int/geoserver/ows',{layers:'msg_fes:ir108',format:'image/png',transparent:true,version:'1.3.0',opacity:.5,attribution:'Meteosat &copy; EUMETSAT',zIndex:4});
 function setBase(){[baseDark,baseSat,labDark,labSat].forEach(l=>map.removeLayer(l));(opt.sat?baseSat:baseDark).addTo(map);(opt.sat?labSat:labDark).addTo(map);
   $('tBase').setAttribute('aria-pressed',opt.sat);
@@ -347,7 +354,7 @@ drawHome();
 let frames=[],lays=[],cur=-1,timer=null,host='',rvGen=0;
 /* RainViewer laat per gebruiker 300 tegels tegelijk en 500 per minuut toe. Daarom: grote tegels (512 px, 4x minder verzoeken),
    de beelden één voor één laden (eerst het getoonde) en een geweigerde tegel na een paar seconden opnieuw proberen. */
-function rvLayer(path){const l=L.tileLayer(`${host}${path}/512/{z}/{x}/{y}/2/1_1.png`,{opacity:0,tileSize:512,zoomOffset:-1,maxNativeZoom:8,maxZoom:12,keepBuffer:1,zIndex:5,attribution:'Buien &copy; RainViewer'});
+function rvLayer(path){const l=L.tileLayer(`${host}${path}/512/{z}/{x}/{y}/2/1_1.png`,{opacity:0,tileSize:512,zoomOffset:-1,maxNativeZoom:8,maxZoom:18,keepBuffer:1,zIndex:5,attribution:'Buien &copy; RainViewer'});
   l.on('tileerror',e=>{const t=e.tile,n=+(t.dataset.r||0);if(n<4)setTimeout(()=>{t.dataset.r=n+1;t.src=t.src.split('?')[0]+'?r='+(n+1)},2000*(n+1)+Math.random()*1500)});return l}
 const rvAdd=i=>{const l=lays[i];if(l&&!map.hasLayer(l))l.addTo(map)};
 function rvChain(order,gen){if(gen!==rvGen||!order.length)return;const i=order.shift(),l=lays[i];
@@ -439,6 +446,36 @@ function liLoop(){cancelAnimationFrame(liRaf);
   liRaf=requestAnimationFrame(draw)}
 function liBtn(){$('tLi').setAttribute('aria-pressed',opt.li);document.body.classList.toggle('noli',!opt.li);if(opt.li)liLoop()}
 $('tLi').addEventListener('click',()=>{opt.li=!opt.li;saveOpt();liBtn()});
+
+/* ---------- orkanen en cyclonen (NASA EONET): route met een kleur per kracht, draaiende wervel op de laatste plek ---------- */
+const SCAT=[[0,'Tropische depressie','#5fa8d3'],[34,'Tropische storm','#2fb380'],[64,'Categorie 1','#f2c94c'],[83,'Categorie 2','#f39a3d'],[96,'Categorie 3','#e8572a'],[113,'Categorie 4','#c0392b'],[137,'Categorie 5','#b04bd8']];
+const scat=k=>{let c=SCAT[0];if(k!=null)for(const x of SCAT)if(k>=x[0])c=x;return c};
+const sNL=s=>String(s||'').replace(/^Tropical Cyclone /i,'Tropische cycloon ').replace(/^Tropical Storm /i,'Tropische storm ').replace(/^Tropical Depression /i,'Tropische depressie ').replace(/^Super Typhoon /i,'Supertyfoon ').replace(/^Hurricane /i,'Orkaan ').replace(/^Typhoon /i,'Tyfoon ');
+const dT=t=>new Date(t).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const swirl=c=>`<svg viewBox="-30 -30 60 60" aria-hidden="true"><g fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"><path d="M-4-6C-14-22 10-30 24-16"/><path d="M4 6C14 22-10 30-24 16"/></g><circle r="7" fill="${c}" stroke="#fff" stroke-width="2"/></svg>`;
+const stL=L.layerGroup();let STO=[];
+async function loadStorms2(){
+  try{const d=await (await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?category=severeStorms&status=open')).json();
+    STO=(d.events||[]).map(e=>{const p=(e.geometry||[]).filter(g=>g.type==='Point').map(g=>({lat:g.coordinates[1],lon:g.coordinates[0],t:Date.parse(g.date),k:/kts/i.test(g.magnitudeUnit||'')?g.magnitudeValue:null}));return{n:sNL(e.title),p}}).filter(s=>s.p.length)}
+  catch(e){$('st2').innerHTML='<li class="err" style="cursor:default;grid-template-columns:1fr">Stormdata kon niet geladen worden.</li>';return}
+  stL.clearLayers();
+  STO.forEach(s=>{let prev=null;
+    s.ll=s.p.map(q=>{let lo=q.lon;if(prev!=null){while(lo-prev>180)lo-=360;while(lo-prev<-180)lo+=360}prev=lo;return[q.lat,lo]});   // over de datumgrens heen doortrekken
+    for(let j=1;j<s.ll.length;j++)L.polyline([s.ll[j-1],s.ll[j]],{color:scat(s.p[j].k)[2],weight:4,opacity:.9,interactive:false}).addTo(stL);
+    s.p.forEach((q,j)=>L.circleMarker(s.ll[j],{radius:3.5,weight:1,color:'#fff',fillColor:scat(q.k)[2],fillOpacity:1}).bindTooltip(`<b>${esc(s.n)}</b><br>${dT(q.t)} · ${q.k?Math.round(q.k*1.852)+' km/u, ':''}${scat(q.k)[1]}`).addTo(stL));
+    const q=s.p.at(-1),c=scat(q.k),sz=34+SCAT.indexOf(c)*5;
+    L.marker(s.ll.at(-1),{keyboard:false,icon:L.divIcon({className:'stw',iconSize:[180,sz+34],iconAnchor:[90,sz/2],
+      html:`<div style="width:${sz}px">${swirl(c[2])}</div><b>${esc(s.n)}</b><i>${c[1]}${q.k?' · '+Math.round(q.k*1.852)+' km/u':''}</i>`})}).addTo(stL)});
+  $('st2').innerHTML=STO.length?STO.map((s,i)=>{const q=s.p.at(-1),c=scat(q.k);
+    return`<li tabindex="0" data-st2="${i}"><span class="tag" style="background:${c[2]}">${q.k?Math.round(q.k*1.852)+' km/u':'actief'}</span><span><b>${esc(s.n)}</b><span class="m">${c[1]} · ${Math.round(km(home.lat,home.lon,q.lat,q.lon)).toLocaleString('nl-NL')} km van ${esc(home.n)} · laatste positie ${dT(q.t)}<a class="ze" href="https://zoom.earth/maps/satellite/#view=${q.lat.toFixed(2)},${q.lon.toFixed(2)},5z" target="_blank" rel="noopener">Zoom Earth ↗</a></span></span></li>`}).join('')
+    :'<li style="cursor:default;grid-template-columns:1fr">Op dit moment geen actieve orkanen, cyclonen of tropische stormen.</li>';
+  stBtn()}
+function stBtn(){$('tSt').setAttribute('aria-pressed',opt.st);document.body.classList.toggle('nost',!opt.st);if(opt.st)stL.addTo(map);else map.removeLayer(stL)}
+$('tSt').addEventListener('click',()=>{opt.st=!opt.st;saveOpt();stBtn()});
+$('st2').addEventListener('click',e=>{if(e.target.closest('a'))return;const li=e.target.closest('li[data-st2]');if(!li)return;const s=STO[+li.dataset.st2];
+  if(!opt.st){opt.st=true;saveOpt();stBtn()}
+  map.flyToBounds(L.latLngBounds(s.ll).pad(.3),{maxZoom:6,duration:1.2});document.body.classList.remove('showp')});
+$('st2').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('li[data-st2]'))e.target.click()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&opt.li)liLoop()});
 
 /* ---------- gereedschap ---------- */
@@ -458,7 +495,7 @@ $('tSnd').addEventListener('click',()=>{opt.snd=!opt.snd;saveOpt();sndBtn();if(o
 sndBtn();
 
 /* ---------- thuisbasis kiezen ---------- */
-function setHome(h){home=h;store.set('radar-thuis',home);drawHome();if(liT)liInfo(true);map.setView([home.lat,home.lon],Math.max(map.getZoom(),7));loadLocal();if(window.G3)window.G3.home(home)}
+function setHome(h){home=h;store.set('radar-thuis',home);drawHome();if(liT)liInfo(true);if(STO.length)loadStorms2();map.setView([home.lat,home.lon],Math.max(map.getZoom(),7));loadLocal();if(window.G3)window.G3.home(home)}
 $('homeBtn').addEventListener('click',()=>{if(document.body.classList.contains('m3d')&&window.G3)window.G3.fly(home.lat,home.lon);else map.setView([home.lat,home.lon],Math.max(map.getZoom(),7))});
 let qt=null;
 $('q').addEventListener('input',()=>{clearTimeout(qt);const v=$('q').value.trim();if(v.length<2){$('qres').hidden=true;return}
@@ -535,9 +572,9 @@ function import3d(){if(g3loading)return;g3loading=true;$('load3d').classList.add
 window.RADAR={get home(){return home},esc,nl,km,hm,store,beep};
 
 /* ---------- start ---------- */
-loadRadar();loadLocal();loadLightning();liBtn();
+loadRadar();loadLocal();loadLightning();liBtn();loadStorms2();
 setInterval(()=>{if(!document.hidden){loadRadar();loadLightning()}},5*60000);
-setInterval(()=>{if(!document.hidden)loadLocal()},10*60000);
+setInterval(()=>{if(!document.hidden){loadLocal();loadStorms2()}},10*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadRadar()}});
 new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
 const hs=location.hash;
