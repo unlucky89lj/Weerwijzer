@@ -169,6 +169,7 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
 .lg3 .sec>b svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lg3 .ramp{display:block;height:9px;border-radius:5px;margin:3px 0 1px;width:100%}
 .lg3 .rl{display:flex;justify-content:space-between}
+.list .ze{display:inline-block;margin-top:4px;padding:4px 0;font-size:12px;font-weight:700;color:#ff8a55;text-decoration:none;white-space:nowrap}.list .ze:hover{text-decoration:underline}.list .m .ze{display:block}
 .big3{font-size:26px;font-weight:800;line-height:1}
 
 /* telefoon */
@@ -258,7 +259,7 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
           <select id="eqPer" class="btn" style="width:100%;margin-top:4px"><option value="day">Afgelopen 24 uur</option><option value="week" selected>Afgelopen 7 dagen</option><option value="month">Afgelopen 30 dagen</option></select>
           <label class="note" for="opa" style="display:block;margin-top:10px">Aarde doorzichtig (om bevingen in de diepte te zien)</label>
           <input id="opa" type="range" min="0.25" max="1" step="0.05" value="1">
-          <label class="note" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="spin" type="checkbox" checked style="width:auto;accent-color:var(--alarm)">Langzaam draaien</label>
+          <label class="note" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="spin" type="checkbox" style="width:auto;accent-color:var(--alarm)">Langzaam draaien</label>
         </section>
         <section class="box"><h2>Legenda</h2>
           <div class="lg3" id="lg3"></div>
@@ -343,9 +344,18 @@ function drawHome(){
 drawHome();
 
 /* ---------- radarloop (RainViewer) ---------- */
-let frames=[],lays=[],cur=-1,timer=null,host='';
+let frames=[],lays=[],cur=-1,timer=null,host='',rvGen=0;
+/* RainViewer laat per gebruiker 300 tegels tegelijk en 500 per minuut toe. Daarom: grote tegels (512 px, 4x minder verzoeken),
+   de beelden één voor één laden (eerst het getoonde) en een geweigerde tegel na een paar seconden opnieuw proberen. */
+function rvLayer(path){const l=L.tileLayer(`${host}${path}/512/{z}/{x}/{y}/2/1_1.png`,{opacity:0,tileSize:512,zoomOffset:-1,maxNativeZoom:8,maxZoom:12,keepBuffer:1,zIndex:5,attribution:'Buien &copy; RainViewer'});
+  l.on('tileerror',e=>{const t=e.tile,n=+(t.dataset.r||0);if(n<4)setTimeout(()=>{t.dataset.r=n+1;t.src=t.src.split('?')[0]+'?r='+(n+1)},2000*(n+1)+Math.random()*1500)});return l}
+const rvAdd=i=>{const l=lays[i];if(l&&!map.hasLayer(l))l.addTo(map)};
+function rvChain(order,gen){if(gen!==rvGen||!order.length)return;const i=order.shift(),l=lays[i];
+  if(map.hasLayer(l)&&!l.isLoading()){rvChain(order,gen);return}
+  let done=false;const nx=()=>{if(done)return;done=true;rvChain(order,gen)};l.once('load',nx);setTimeout(nx,6000);rvAdd(i)}
 function showFrame(i){
   if(!lays.length)return;i=(i+lays.length)%lays.length;
+  rvAdd(i);rvAdd((i+1)%lays.length);
   lays.forEach((l,k)=>l.setOpacity(k===i?opt.op:0));cur=i;
   const f=frames[i],min=Math.round((f.time*1000-Date.now())/60000);
   $('tTime').textContent=hm(f.time*1000);
@@ -359,11 +369,12 @@ async function loadRadar(){
     if(frames.length&&nf.at(-1).path===frames.at(-1).path)return;   // niets nieuws
     const wasLast=cur<0||cur===frames.length-1;
     lays.forEach(l=>map.removeLayer(l));frames=nf;
-    lays=frames.map(f=>{const l=L.tileLayer(`${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,maxNativeZoom:7,maxZoom:12,zIndex:5,attribution:'Buien &copy; RainViewer'});l.addTo(map);return l});
+    lays=frames.map(f=>rvLayer(f.path));
     $('ticks').innerHTML=frames.map((f,i)=>`<button type="button" class="${f.fc?'fc ':''}ld" data-i="${i}" aria-label="Beeld ${hm(f.time*1000)}${f.fc?' (verwachting)':''}" aria-pressed="false"></button>`).join('');
     lays.forEach((l,i)=>l.once('load',()=>$('ticks').children[i]?.classList.remove('ld')));
     const lastPast=frames.findLastIndex(f=>!f.fc);
-    showFrame(wasLast?lastPast:Math.min(cur,frames.length-1));
+    const s0=wasLast?lastPast:Math.min(cur,frames.length-1);showFrame(s0);
+    const order=frames.map((f,i)=>i).filter(i=>i!==s0).sort((a,b)=>(a<s0?s0-a:100+a)-(b<s0?s0-b:100+b));rvChain(order,++rvGen);
     $('upd').textContent='radar '+hm(frames[lastPast].time*1000);
   }catch(e){$('tRel').textContent='radar niet bereikbaar';$('upd').textContent='radar niet bereikbaar'}
 }
@@ -530,7 +541,7 @@ setInterval(()=>{if(!document.hidden)loadLocal()},10*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadRadar()}});
 new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
 const hs=location.hash;
-if(hs.startsWith('#3d')){const F=(o)=>store.set('radar-3df2',Object.assign({st:false,to:false,li:false,fi:false,eq:false,nl:false,ts:false},o));if(hs==='#3d-stormen')F({st:true,to:true,li:true});if(hs==='#3d-bevingen')F({eq:true,nl:true,ts:true});if(hs==='#3d-branden')F({fi:true});setMode(true)}
+if(hs.startsWith('#3d')){const F=(o)=>store.set('radar-3df2',Object.assign({st:false,to:false,li:false,fi:false,eq:false,nl:false,ts:false},o));if(hs==='#3d-stormen'){F({st:true,to:true,li:true});window.GO3='stormen'}if(hs==='#3d-bevingen')F({eq:true,nl:true,ts:true});if(hs==='#3d-branden')F({fi:true});setMode(true)}
 }
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>

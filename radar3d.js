@@ -51,8 +51,9 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(38,1,.002,200);
 const controls=new OrbitControls(camera,canvas);
-Object.assign(controls,{enableDamping:true,dampingFactor:.08,enablePan:false,minDistance:1.25,maxDistance:6,rotateSpeed:.5,zoomSpeed:.8,autoRotateSpeed:.35});
+Object.assign(controls,{enableDamping:true,dampingFactor:.08,enablePan:false,minDistance:1.03,maxDistance:6,rotateSpeed:.5,zoomSpeed:.8,autoRotateSpeed:.35});
 const ll=(lat,lon,r=1)=>{const p=(90-lat)*D,t=(lon+180)*D;return new THREE.Vector3(-r*Math.sin(p)*Math.cos(t),r*Math.cos(p),r*Math.sin(p)*Math.sin(t))};
+const zeUrl=(la,lo,z,ov)=>`https://zoom.earth/maps/satellite/#view=${la.toFixed(2)},${lo.toFixed(2)},${z}z${ov?"/overlays="+ov:""}`;
 /* punt op afstand (km) en richting vanaf een plek, over de bol */
 const dest=(lat,lon,brg,dk)=>{const a=dk/6371,b=brg*D,p1=lat*D,l1=lon*D,p2=Math.asin(Math.sin(p1)*Math.cos(a)+Math.cos(p1)*Math.sin(a)*Math.cos(b));
   return[p2/D,((l1+Math.atan2(Math.sin(b)*Math.sin(a)*Math.cos(p1),Math.cos(a)-Math.sin(p1)*Math.sin(p2)))/D+540)%360-180]};
@@ -188,7 +189,7 @@ async function loadStorms(){src('st','Orkanen (NASA EONET)','wait','laden…');
       return{name:tNL(e.title),pts,last:pts.at(-1),url:e.sources?.[0]?.url||e.link}}).filter(s=>s.pts.length);
   }catch(e){STORMS=[];$('l3st').innerHTML='<li class="err">Stormdata kon niet geladen worden.</li>';src('st','Orkanen (NASA EONET)','bad','niet bereikbaar');return}
   src('st','Orkanen (NASA EONET)','','opgehaald '+hmT(Date.now()));
-  clearGroup(stG);unpick('st');spin.length=0;
+  clearGroup(stG);unpick('st');spin.length=0;dropLabels('st');
   STORMS.forEach((s,si)=>{
     const P=s.pts.map(p=>ll(p.lat,p.lon,alt(p.k)));s.P=P;
     for(let j=1;j<P.length;j++){const c=cat(s.pts[j].k)[2];
@@ -197,13 +198,15 @@ async function loadStorms(){src('st','Orkanen (NASA EONET)','wait','laden…');
       const g=new THREE.BufferGeometry().setFromPoints([ll(p.lat,p.lon,1.001),top]);const ln=new THREE.Line(g,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:.35}));ln.userData.tt=p.t;stG.add(ln);
       const dot=new THREE.Mesh(new THREE.SphereGeometry(.0055,10,8),new THREE.MeshBasicMaterial({color:c}));dot.position.copy(top);
       dot.userData={type:'st',s:si,p:j,t:p.t};stG.add(dot);pick.push(dot)});
-    const lp=s.last,c=cat(lp.k),sz=.022+CATS.indexOf(c)*.005,top=P.at(-1);
+    const lp=s.last,c=cat(lp.k),sz=.04+CATS.indexOf(c)*.007,top=P.at(-1);
     const sw=new THREE.Mesh(new THREE.PlaneGeometry(sz*2,sz*2),new THREE.MeshBasicMaterial({map:SWIRL,color:c[2],transparent:true,depthWrite:false,side:THREE.DoubleSide}));
     sw.position.copy(top);sw.lookAt(top.clone().multiplyScalar(2));sw.userData={type:'st',s:si,p:s.pts.length-1,t:s.pts[0].t,swirl:true};s.sw=sw;stG.add(sw);pick.push(sw);spin.push(sw);
+    addLabel(esc(s.name),top,6,'st','transform:translate(-50%,-260%);font-size:12px;color:#ffe2b8');
   });
   $('l3st').innerHTML=STORMS.length?STORMS.map((s,i)=>{const c=cat(s.last.k),d=Math.round(km(R.home.lat,R.home.lon,s.last.lat,s.last.lon));
-    return`<li tabindex="0" data-st="${i}"><span class="tag" style="background:${c[2]}">${s.last.k?Math.round(s.last.k*1.852)+' km/u':'actief'}</span><span><b>${esc(s.name)}</b><span class="m">${c[1]} · ${d.toLocaleString('nl-NL')} km van ${esc(R.home.n)}</span></span><span class="m">${dayT(s.last.t)}</span></li>`}).join('')
+    return`<li tabindex="0" data-st="${i}"><span class="tag" style="background:${c[2]}">${s.last.k?Math.round(s.last.k*1.852)+' km/u':'actief'}</span><span><b>${esc(s.name)}</b><span class="m">${c[1]} · ${d.toLocaleString('nl-NL')} km van ${esc(R.home.n)}</span></span><span class="m">${dayT(s.last.t)}<a class="ze" href="${zeUrl(s.last.lat,s.last.lon,5)}" target="_blank" rel="noopener">Zoom Earth ↗</a></span></li>`}).join('')
     :'<li>Op dit moment geen actieve orkanen, cyclonen of tropische stormen.</li>';
+  if(window.GO3==='stormen'&&STORMS.length){window.GO3=null;const s=STORMS.slice().sort((a,b)=>(b.last.k||0)-(a.last.k||0))[0];setTimeout(()=>fly(s.last.lat,s.last.lon,2.4),400)}
   applyTime();applyFilter();
 }
 
@@ -285,12 +288,12 @@ function fireBolt(b){if(!LIGHT.length)return;const L=LIGHT[Math.random()*LIGHT.l
   a.needsUpdate=true;b.geometry.computeBoundingSphere();b.userData.life=1}
 
 /* ---------- bosbranden: hittepunten van gisteren (VIIRS NOAA-20) + benoemde branden (NASA EONET) ---------- */
-const fiMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:UNI,
+const fiMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{time:UNI.time,scale:UNI.scale,fade:{value:1}},
   vertexShader:`attribute float ph;attribute float it;uniform float time,scale;varying float vF;varying float vI;
     void main(){float f=.75+.25*sin(time*(4.+ph*5.)+ph*40.)*sin(time*2.3+ph*17.);vF=f;vI=it;
     vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=min((2.4+2.6*it)*f*scale*3./-mv.z,7.*scale);gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`varying float vF;varying float vI;void main(){float d=length(gl_PointCoord-.5);float core=smoothstep(.5,0.,d);
-    vec3 col=mix(vec3(1.,.28,.04),vec3(1.,.82,.35),core*vF*(.4+.6*vI));gl_FragColor=vec4(col,core*(.55+.45*vI)*vF);}`});
+  fragmentShader:`uniform float fade;varying float vF;varying float vI;void main(){if(fade<.01)discard;float d=length(gl_PointCoord-.5);float core=smoothstep(.5,0.,d);
+    vec3 col=mix(vec3(1.,.28,.04),vec3(1.,.82,.35),core*vF*(.4+.6*vI));gl_FragColor=vec4(col,core*(.55+.45*vI)*vF*fade);}`});
 async function loadFires(){src('fi','Bosbranden (NASA)','wait','laden…');
   const im=new Image();im.crossOrigin='anonymous';
   im.onerror=()=>src('fi','Bosbranden (NASA)','bad','niet bereikbaar');
@@ -315,9 +318,35 @@ async function loadFires(){src('fi','Bosbranden (NASA)','wait','laden…');
   catch(e){FIRES.named=[]}
   fireList()}
 function fireList(){const n=FIRES.named||[];
-  $('l3fi').innerHTML=(FIRES.hot!=null?`<li style="cursor:default;grid-template-columns:1fr"><span><span class="big3">${FIRES.hot.toLocaleString('nl-NL')}</span> <span class="m">plekken met vuur, gisteren gezien door satelliet NOAA-20. Ook landbouwbranden en fakkels van industrie tellen mee.</span></span></li>`:'')+
-    (n.length?n.slice(0,25).map((f,i)=>`<li tabindex="0" data-fi="${i}"><span class="tag" style="background:#e8572a">brand</span><span><b>${esc(f.name)}</b><span class="m">${f.size?f.size+' · ':''}${Math.round(km(R.home.lat,R.home.lon,f.lat,f.lon)).toLocaleString('nl-NL')} km van ${esc(R.home.n)}</span></span><span class="m">${dayT(f.t)}</span></li>`).join('')
+  $('l3fi').innerHTML=(FIRES.hot!=null?`<li style="cursor:default;grid-template-columns:1fr"><span><span class="big3">${FIRES.hot.toLocaleString('nl-NL')}</span> <span class="m">plekken met vuur, gisteren gezien door satelliet NOAA-20. Ook landbouwbranden en fakkels van industrie tellen mee. Zoom in of klik op een brand om het verloop van de laatste 7 dagen te zien.</span></span></li>`:'')+
+    (n.length?n.slice(0,25).map((f,i)=>`<li tabindex="0" data-fi="${i}"><span class="tag" style="background:#e8572a">brand</span><span><b>${esc(f.name)}</b><span class="m">${f.size?f.size+' · ':''}${Math.round(km(R.home.lat,R.home.lon,f.lat,f.lon)).toLocaleString('nl-NL')} km van ${esc(R.home.n)}</span></span><span class="m">${dayT(f.t)}<a class="ze" href="${zeUrl(f.lat,f.lon,9,'fires')}" target="_blank" rel="noopener">Zoom Earth ↗</a></span></li>`).join('')
       :'<li style="cursor:default">Geen benoemde natuurbranden in de NASA-lijst.</li>')}
+
+/* brandverloop: van dichtbij de hittepunten van de laatste 7 dagen, elke dag een eigen kleur (geel = vandaag, donkerrood = 6 dagen terug),
+   over een scherpe satellietfoto. Zo zie je welke kant een brand op trekt. Bron: NASA VIIRS (NOAA-20 en NOAA-21), 375 m per punt. */
+const FAGE=[[255,255,215],[255,222,90],[255,172,50],[250,124,40],[226,78,35],[186,46,30],[140,26,26]];
+const FD={};let fdBusy=false;
+function fireDetail(lat,lon,force){const ka=Math.max(-80,Math.min(80,Math.round(lat/4)*4)),ko=Math.round(lon/4)*4,key=ka+','+ko;
+  if(FD[key]||(fdBusy&&!force))return;FD[key]=1;fdBusy=true;
+  const hl=3.5,hw=Math.min(15,3.5/Math.cos(ka*D)),S=ka-hl,N=ka+hl,W=ko-hw,E=ko+hw,PW=2048,PH=2048;
+  detailPatch('fd'+key,S,N,W,E,8);
+  const one=(d,sat)=>new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>ok({d,im});im.onerror=()=>ok(null);
+    im.src=`https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=VIIRS_${sat}_Thermal_Anomalies_375m_All&CRS=EPSG:4326&BBOX=${S},${W},${N},${E}&WIDTH=${PW}&HEIGHT=${PH}&FORMAT=image/png&TRANSPARENT=true&TIME=${yday(d)}`});
+  const jobs=[];for(let d=6;d>=0;d--)for(const s of ['NOAA20','NOAA21'])jobs.push(one(d,s));
+  Promise.all(jobs).then(rs=>{fdBusy=false;
+    const tc=document.createElement('canvas');tc.width=PW;tc.height=PH;const tx=tc.getContext('2d',{willReadFrequently:true});
+    const oc=document.createElement('canvas');oc.width=PW;oc.height=PH;const ox=oc.getContext('2d'),od=ox.createImageData(PW,PH),o=od.data;let hits=0;
+    for(const r of rs){if(!r)continue;tx.clearRect(0,0,PW,PH);tx.drawImage(r.im,0,0,PW,PH);const p=tx.getImageData(0,0,PW,PH).data,c=FAGE[r.d];
+      for(let i=0;i<PW*PH;i++){if(p[i*4+3]<=60)continue;hits++;const j=i*4;o[j]=c[0];o[j+1]=c[1];o[j+2]=c[2];o[j+3]=255}}
+    if(!hits)return;ox.putImageData(od,0,0);
+    const t=new THREE.CanvasTexture(oc);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+    const m=new THREE.Mesh(new THREE.SphereGeometry(1.0012,64,64,(W+180)*D,(E-W)*D,(90-N)*D,(N-S)*D),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));
+    m.userData.fd=key;G.fi.add(m)})}
+let fdT=0;
+function fireAuto(now){const h=camera.position.length();fiMat.uniforms.fade.value=Math.min(1,Math.max(0,(h-1.1)/.2));
+  if(!G.fi.visible||now-fdT<1200)return;fdT=now;
+  if(h>1.45)return;const c=(controls.target.length()>.5?controls.target:camera.position).clone().normalize();
+  let lon=Math.atan2(c.z,-c.x)/D-180;if(lon<-180)lon+=360;fireDetail(90-Math.acos(c.y)/D,lon)}
 
 /* ---------- aardbevingen wereld (USGS) met schudkaart ---------- */
 const MMI=[[255,255,255],[191,204,255],[160,230,255],[128,255,255],[122,255,147],[255,255,0],[255,200,0],[255,145,0],[255,0,0],[200,0,0]];   // USGS-kleuren MMI I..X
@@ -436,7 +465,7 @@ function legend(){const L=[];
   if(filt.st)L.push(`<div class="sec"><b>${ICON.st}Orkanen en cyclonen</b>${CATS.map(c=>`<span><i style="background:${c[2]}"></i>${c[1]}</span>`).join('')}</div>`);
   if(filt.to)L.push(`<div class="sec"><b>${ICON.to}Tornado's</b><span><i style="background:#ff3b30;border-radius:2px"></i>waarschuwingsgebied (NWS)</span><span>trechter = plek van de waarschuwing</span></div>`);
   if(filt.li)L.push(`<div class="sec"><b>${ICON.li}Onweer</b><span><i style="background:#b6a4ff;box-shadow:0 0 6px #fff"></i>bliksem laatste 10 minuten (flitst)</span></div>`);
-  if(filt.fi)L.push(`<div class="sec"><b>${ICON.fi}Bosbranden</b><span><i style="background:#ff7a1a;box-shadow:0 0 6px #ffb347"></i>vuur gezien door satelliet (gisteren)</span></div>`);
+  if(filt.fi)L.push(`<div class="sec"><b>${ICON.fi}Bosbranden</b><span><i style="background:#ff7a1a;box-shadow:0 0 6px #ffb347"></i>vuur gezien door satelliet (gisteren)</span><b style="margin-top:6px">Verloop van dichtbij</b><span class="ramp" style="background:linear-gradient(90deg,#8c1a1a,#ba2e1e,#e24e23,#fa7c28,#ffac32,#ffde5a,#ffffd7)"></span><span class="rl"><span>6 dagen terug</span><span>vandaag</span></span></div>`);
   if(filt.eq)L.push(`<div class="sec"><b>${ICON.eq}Aardbevingen, diepte</b>${DEPTH.map(c=>`<span><i style="background:${c[2]}"></i>${c[1]}</span>`).join('')}<br>Groter bolletje = zwaardere beving. Pulseert = afgelopen 24 uur.
     ${QUAKES.some(q=>q.shake)?`<span style="display:block;margin-top:4px">Schudkaart (USGS), hoe hard de grond schudde:</span><span class="ramp" style="background:${HEAT}"></span><span class="rl"><span>licht (IV)</span><span>sterk (VI)</span><span>zwaar (VIII+)</span></span>`:''}</div>`);
   if(filt.nl)L.push(`<div class="sec"><b>${ICON.nl}Bevingen Nederland</b><span class="ramp" style="background:${HEAT}"></span><span class="rl"><span>licht</span><span>zwaarder</span></span>Vlekken worden roder waar meer en zwaardere bevingen waren. Grootte = kracht, geen echte afstand.</div>`);
@@ -454,16 +483,16 @@ function animTo(T,P,minD){const a=controls.target.clone(),p0=camera.position.clo
     camera.position.copy(dir.multiplyScalar(r0+(r1-r0)*e+Math.sin(Math.PI*e)*Math.max(0,1.6-Math.min(r0,r1))*.6));
     controls.target.copy(a.clone().lerp(T,e));
     if(t>=1){flyAnim=null;controls.minDistance=minD}}}
-function fly(lat,lon,dist=2.6){animTo(new THREE.Vector3(),ll(lat,lon,dist),1.25);$('whole').hidden=true}
+function fly(lat,lon,dist=2.6){animTo(new THREE.Vector3(),ll(lat,lon,dist),1.03);$('whole').hidden=true}
 function focus(lat,lon,r,z=1,k=1){const n=ll(lat,lon).normalize(),up=new THREE.Vector3(0,1,0);let t=up.clone().sub(n.clone().multiplyScalar(n.dot(up)));
   if(t.lengthSq()<1e-6)t.set(1,0,0);t.normalize();const T=n.clone().multiplyScalar(r);
   animTo(T,T.clone().add(n.clone().multiplyScalar(.2*z)).add(t.multiplyScalar(-.36*z*k)),.04);$('whole').hidden=false}
-$('whole').onclick=()=>{const d=camera.position.clone().normalize();animTo(new THREE.Vector3(),d.multiplyScalar(2.8),1.25);$('whole').hidden=true};
-document.querySelector('.p-3d').addEventListener('click',e=>{const li=e.target.closest('li[data-st],li[data-eq],li[data-nl],li[data-fi],li[data-to]');if(!li)return;const d=li.dataset;
+$('whole').onclick=()=>{const d=camera.position.clone().normalize();animTo(new THREE.Vector3(),d.multiplyScalar(2.8),1.03);$('whole').hidden=true};
+document.querySelector('.p-3d').addEventListener('click',e=>{if(e.target.closest('a'))return;const li=e.target.closest('li[data-st],li[data-eq],li[data-nl],li[data-fi],li[data-to]');if(!li)return;const d=li.dataset;
   if(d.st){const s=STORMS[+d.st];focus(s.last.lat,s.last.lon,1.0)}
   else if(d.eq){const q=QUAKES[+d.eq];focus(q.lat,q.lon,1-q.dep/6371/2);if(q.dep>60&&+$('opa').value>.6)setOpa(.5)}
   else if(d.nl){const q=NLQ[+d.nl];detailPatch("nl",49.8,54.6,1.5,8.8,8);focus(q.lat,q.lon,1,.45,.4)}
-  else if(d.fi){const f=FIRES.named[+d.fi];focus(f.lat,f.lon,1,.7)}
+  else if(d.fi){const f=FIRES.named[+d.fi];fireDetail(f.lat,f.lon,true);focus(f.lat,f.lon,1,.45,.6)}
   else if(d.to){const T=TORN[+d.to];detailPatch("to-"+T.id,T.lat-2.5,T.lat+2.5,T.lon-3.5,T.lon+3.5,8);focus(T.lat,T.lon,1,.55,.8)}
   document.body.classList.remove('showp')});
 document.querySelector('.p-3d').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('li[tabindex]'))e.target.click()});
@@ -492,7 +521,9 @@ function frame(now){
   const t=now/1000;UNI.time.value=t;
   if(flyAnim)flyAnim(now);
   if(play3){const v=Math.min(1000,play3.v0+(now-play3.t0)/15);$('t3').value=v;applyTime();if(v>=1000){play3=null;$('play3').textContent='▶'}}
-  controls.update();
+  {const h0=camera.position.length()-1;controls.rotateSpeed=.5*Math.min(1,Math.max(.02,h0/1.3));controls.zoomSpeed=.8*Math.min(1,Math.max(.3,h0));cloudMat.opacity=.95*Math.min(1,Math.max(0,(h0-.03)/.14));
+    if(!flyAnim){const show=h0<.6||controls.target.length()>.5,wb=$('whole');if(wb.hidden===show)wb.hidden=!show}}
+  controls.update();fireAuto(now);
   cam.copy(camera.position).normalize();
   // achterkant van de aarde en alles na de tijdbalk verbergen
   for(const o of pick){if(o.userData.type==='to')continue;o.visible=front(o.position)&&!late(o.userData)}

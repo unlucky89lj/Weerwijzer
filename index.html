@@ -529,7 +529,7 @@ function zoomEarth(lat,lon){
     const show=i=>{if(!rl.length)return;rl.forEach((l,k)=>l.setOpacity(k===i?.85:0));cur=i;tt.textContent='Buien '+fmt(frames[i].time)};
     const loadRain=async()=>{try{const d=await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json();host=d.host;
         frames=(d.radar&&d.radar.past||[]).slice(-12);rl.forEach(l=>satMap.removeLayer(l));
-        rl=frames.map(f=>L.tileLayer(`${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,maxNativeZoom:7,maxZoom:12,attribution:'Buien &copy; RainViewer',zIndex:5}));
+        rl=frames.map(f=>{const l=L.tileLayer(`${host}${f.path}/512/{z}/{x}/{y}/2/1_1.png`,{opacity:0,tileSize:512,zoomOffset:-1,maxNativeZoom:8,maxZoom:12,keepBuffer:1,attribution:'Buien &copy; RainViewer',zIndex:5});l.on('tileerror',e=>{const t=e.tile,n=+(t.dataset.r||0);if(n<4)setTimeout(()=>{t.dataset.r=n+1;t.src=t.src.split('?')[0]+'?r='+(n+1)},2000*(n+1)+Math.random()*1500)});return l});
         if(sel.value.includes('rain'))rl.forEach(l=>l.addTo(satMap));show(rl.length-1)}catch(e){tt.textContent='Buien konden niet geladen worden'}};
     const stop=()=>{clearInterval(timer);timer=null;pb.textContent='▶'};
     pb.addEventListener('click',()=>{if(timer){stop();show(rl.length-1);return}if(!rl.length)return;pb.textContent='❚❚';let i=0;show(0);
