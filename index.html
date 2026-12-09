@@ -356,7 +356,12 @@ iframe{background:rgba(255,255,255,.04)}
 .hrg>div{min-width:0;line-height:1.25;overflow-wrap:anywhere}
 /* satellietkaart (9 december): foto schuin in 3D, randen vloeien weg in het donker; labels staan er rechtop boven */
 .hostage{position:relative;height:clamp(300px,50vw,470px);perspective:1100px;overflow:hidden;border-radius:16px}
-.hoplane{position:absolute;left:50%;top:50%;width:1024px;height:1280px;--s:scale(.45);transform:translate(-50%,-50%) var(--s) rotateX(52deg) rotateZ(-8deg);-webkit-mask-image:radial-gradient(ellipse 52% 48% at 48% 52%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 52% 48% at 48% 52%,#000 62%,transparent 100%)}
+.hoplane{position:absolute;left:50%;top:50%;width:1024px;height:1280px;--s:scale(.45);transform:translate(-50%,-50%) var(--s) rotateX(var(--rx,52deg)) rotateZ(var(--rz,-8deg));transition:transform .9s cubic-bezier(.4,0,.2,1);-webkit-mask-image:radial-gradient(ellipse 52% 48% at 48% 52%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 52% 48% at 48% 52%,#000 62%,transparent 100%)}
+.hostage{touch-action:pan-y;cursor:grab}.hostage.drag{cursor:grabbing}.hostage.drag .hoplane,.hostage .hoplane.nofly{transition:none}
+.hostage.fly .holabs,.hostage.drag .holabs{opacity:0}.holabs{transition:opacity .25s}
+.hostage.zoomed .hoplane{-webkit-mask-image:radial-gradient(ellipse 75% 70% at 50% 50%,#000 70%,transparent 100%);mask-image:radial-gradient(ellipse 75% 70% at 50% 50%,#000 70%,transparent 100%)}
+.hfly{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px}.hfly button{border:1px solid rgba(127,232,255,.3);background:rgba(127,232,255,.06);color:#cfe3ee;padding:4px 10px;border-radius:14px;font:600 12px Archivo,sans-serif;cursor:pointer}.hfly button[aria-pressed=true]{border-color:#9fe3ff;color:#fff;background:rgba(127,232,255,.2)}
+.hbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.hbar .hmode{margin:0 0 6px}
 .hoplane .ht{position:absolute;width:256px;height:256px;display:block}
 #hobase,#horain,#hoanc{position:absolute;inset:0}#horain{opacity:.85}#hoanc i{position:absolute;width:2px;height:2px}
 .hotint{position:absolute;inset:0;background:#3a8fd0;mix-blend-mode:color;opacity:0}
@@ -458,7 +463,7 @@ iframe{background:rgba(255,255,255,.04)}
     <h2>NEDERLAND NU<small id="hosrc">Open-Meteo</small></h2>
     <div class="hob">
       <div class="hol"><div class="hot" id="hot">–</div><div class="hrg" id="hrg"></div></div>
-      <div class="hom"><div class="hmode" role="group" aria-label="Kaartstand"><button type="button" data-hm="auto" aria-pressed="true">Auto</button><button type="button" data-hm="glas" aria-pressed="false">Nachtglas</button><button type="button" data-hm="sat" aria-pressed="false">Satelliet</button><button type="button" data-hm="nt" aria-pressed="false">Nacht</button></div>
+      <div class="hom"><div class="hbar"><div class="hfly" role="group" aria-label="Vlieg naar"><button type="button" data-fly="nl" aria-pressed="true">Heel NL</button><button type="button" data-fly="rs">Randstad</button><button type="button" data-fly="wd">Wadden</button><button type="button" data-fly="zl">Zuid-Limburg</button><button type="button" data-fly="me">Mijn plek</button></div><div class="hmode" role="group" aria-label="Kaartstand"><button type="button" data-hm="auto" aria-pressed="true">Auto</button><button type="button" data-hm="glas" aria-pressed="false">Nachtglas</button><button type="button" data-hm="sat" aria-pressed="false">Satelliet</button><button type="button" data-hm="nt" aria-pressed="false">Nacht</button></div></div>
         <div class="hostage" id="hostage" role="group" aria-label="Kaart van Nederland met de temperatuur per stad"><div class="hoplane" id="hoplane"><div id="hobase"></div><div class="hotint"></div><div id="horain"></div><div id="hoanc"></div></div><div class="holabs" id="holabs"></div></div>
         <small class="hcred">Beeld © Esri, NASA · buien © RainViewer</small>
         <div class="htl"><button id="hoplay" type="button" aria-label="Komende 12 uur afspelen"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><input id="hoh" type="range" min="0" max="12" value="0" aria-label="Uur op de kaart"><b id="hohl">nu</b></div></div>
@@ -1206,7 +1211,35 @@ function hoBase(){const m=hoEff(),want=m==='nt'?'nt':'day',card=$('nederland');c
 // buien van nu (RainViewer levert tot zoom 7: tegels van 512 px, elk 2×2 kaarttegels)
 async function hoRain(){try{const d=await(await fetch('https://api.rainviewer.com/public/weather-maps.json')).json(),f=d.radar.past[d.radar.past.length-1].path;let g='';
   for(let y=41;y<=43;y++)for(let x=65;x<=66;x++)g+=`<img class="ht" style="left:${(x*2-HX)*256}px;top:${(y*2-HY)*256}px;width:512px;height:512px" alt="" src="${d.host}${f}/512/7/${x}/${y}/2/1_1.png">`;$('horain').innerHTML=g}catch(e){}}
-function hoFit(){const s=$('hostage'),w=s.clientWidth,h=s.clientHeight;if(w)$('hoplane').style.setProperty('--s',`scale(${Math.min(w/980,h/760).toFixed(3)}) translate(1%,-6%)`)}
+// beeld van de kaart: zoom z, verschuiving tx/ty (px in het gekantelde vlak), draaien rz en kantelen rx (rondvlucht en slepen)
+const HV={z:1,tx:0,ty:0,rz:-8,rx:52,f:'nl'};
+const hoK=()=>{const s=$('hostage'),w=s.clientWidth,h=s.clientHeight;return Math.min(w/980,h/760)};
+function hoFit(){const P=$('hoplane'),k=hoK();if(!k)return;const kz=Math.min(k*HV.z,1.4);
+  P.style.setProperty('--s',`scale(${kz.toFixed(3)}) translate(calc(1% + ${HV.tx.toFixed(1)}px),calc(-6% + ${HV.ty.toFixed(1)}px))`);
+  P.style.setProperty('--rz',HV.rz.toFixed(1)+'deg');P.style.setProperty('--rx',HV.rx.toFixed(1)+'deg');$('hostage').classList.toggle('zoomed',HV.z>1)}
+// vlieg naar een plek: eerst zonder animatie uitmeten waar het punt komt, dan met animatie erheen
+const FLY={nl:null,rs:[52.1,4.55,2.3],wd:[53.3,5.3,2.1],zl:[50.88,5.85,2.8],me:null};
+function hoFly(f){const P=$('hoplane'),stg=$('hostage');let t=FLY[f];
+  if(f==='me')t=st.lat>50.7&&st.lat<53.6&&st.lon>3.3&&st.lon<7.3?[st.lat,st.lon,2.6]:null;
+  const was={...HV};HV.f=f;
+  if(!t){Object.assign(HV,{z:1,tx:0,ty:0,rz:-8,rx:52})}
+  else{let a=$('hotgt');if(!a){a=document.createElement('i');a.id='hotgt';a.style.cssText='position:absolute;width:2px;height:2px';P.appendChild(a)}
+    const[x,y]=hoXY(t[0],t[1]);a.style.left=x+'px';a.style.top=y+'px';
+    P.classList.add('nofly');Object.assign(HV,{z:t[2],tx:0,ty:0});
+    for(let n=0;n<3;n++){hoFit();const r=a.getBoundingClientRect(),sr=stg.getBoundingClientRect(),kz=Math.min(hoK()*HV.z,1.4);
+      HV.tx-=(r.left-sr.left-sr.width/2)/kz;HV.ty-=(r.top-sr.top-sr.height*.56)/kz}
+    const fin={...HV};Object.assign(HV,was);hoFit();void P.offsetWidth;P.classList.remove('nofly');Object.assign(HV,fin)}
+  document.querySelectorAll('[data-fly]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fly===f)));
+  stg.classList.add('fly');hoFit();clearTimeout(hoFly.t);hoFly.t=setTimeout(()=>{stg.classList.remove('fly');holoDraw()},950)}
+document.querySelectorAll('[data-fly]').forEach(b=>b.addEventListener('click',()=>hoFly(b.dataset.fly)));
+// slepen: links/rechts draait de kaart, met de muis ook op/neer om te kantelen (op de telefoon blijft op/neer de pagina scrollen)
+{let d=null;const stg=$('hostage');
+  stg.addEventListener('pointerdown',e=>{if(e.target.closest('[data-c]')||e.button>0)return;d={x:e.clientX,y:e.clientY,rz:HV.rz,rx:HV.rx,m:e.pointerType==='mouse',moved:false}});
+  addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
+    if(!d.moved){if(Math.abs(dx)<6&&(!d.m||Math.abs(dy)<6))return;if(!d.m&&Math.abs(dy)>Math.abs(dx)){d=null;return}d.moved=true;stg.classList.add('drag');try{stg.setPointerCapture(e.pointerId)}catch(_){}}
+    HV.rz=d.rz+dx*.25;if(d.m)HV.rx=Math.max(30,Math.min(68,d.rx-dy*.25));hoFit()});
+  const end=()=>{if(!d)return;const mv=d.moved;d=null;if(mv){stg.classList.remove('drag');holoDraw()}};
+  addEventListener('pointerup',end);addEventListener('pointercancel',end)}
 document.querySelectorAll('[data-hm]').forEach(b=>b.addEventListener('click',()=>{hoMode=b.dataset.hm;try{localStorage.setItem('wa-holo-mode',hoMode)}catch(e){}holoDraw()}));
 let HO=null;
 async function holo(){
