@@ -55,6 +55,15 @@ header:has(.opts[open]){overflow:visible}
 .alerts .alg{font-size:13px;font-weight:600;text-decoration:underline;opacity:.85}
 .alerts .al::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#1a0a02;margin-right:8px;vertical-align:2px}
 .week,.air{grid-column:span 12}
+.plan{grid-column:span 12}.plc{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.plc button{border:1px solid var(--line);background:var(--tile);color:var(--ink);padding:6px 12px;border-radius:16px;font:600 13px Archivo,sans-serif;cursor:pointer}
+.plc button[aria-pressed=true]{background:#9fe3ff;border-color:#9fe3ff;color:#061420}
+.plb{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.plb>div{background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.plb>div:first-child{border-color:rgba(95,224,160,.55)}
+.plb b{display:block;font:700 18px Rajdhani,Archivo,sans-serif}.plb span{font-size:12.5px;color:var(--muted)}.plb em{float:right;font:700 15px Rajdhani,Archivo,sans-serif;font-style:normal;padding:1px 8px;border-radius:9px}
+.plg{display:grid;grid-template-columns:62px repeat(15,minmax(0,1fr));gap:2px;font-size:11px;color:var(--muted);align-items:center}
+.plg i{height:18px;border-radius:3px;display:block}.plg .hh{text-align:center}
+@media(max-width:620px){.plg{grid-template-columns:44px repeat(15,minmax(0,1fr))}.plg i{height:15px}.plg .hh:nth-child(even){visibility:hidden}}
 .mz{margin-top:8px;padding:5px 8px;border-radius:9px;font-size:12px;font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:5px;background:rgba(255,255,255,.05)}.mz i{width:8px;height:8px;border-radius:50%;flex:none}.mz small{flex-basis:100%;font-weight:400;color:var(--muted);font-size:11px;line-height:1.3}
 .mz.z0 i{background:#5fe0a0;box-shadow:0 0 6px #5fe0a0}.mz.z1 i{background:#ffd166}.mz.z2 i{background:#ff8a65;box-shadow:0 0 6px #ff8a65}
 .wk{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,1fr);gap:8px;overflow-x:auto;padding-bottom:6px}
@@ -461,6 +470,12 @@ iframe{background:rgba(255,255,255,.04)}
   <section class="card week" id="verwachting">
     <h2>Komende 14 dagen<small id="wksrc">Open-Meteo</small></h2>
     <div class="wk" id="wk"><p>Laden…</p></div>
+  </section>
+  <section class="card plan" id="planner">
+    <h2>Activiteitenplanner<small id="plsrc">Open-Meteo · komende 7 dagen</small></h2>
+    <div class="plc" id="plc" role="group" aria-label="Kies een activiteit"></div>
+    <div class="plb" id="plb"><p>Laden…</p></div>
+    <div class="plg" id="plg"></div>
   </section>
   <section class="card holo" id="nederland">
     <h2>NEDERLAND NU<small id="hosrc">Open-Meteo</small></h2>
@@ -1134,6 +1149,43 @@ async function wModels(){
   }catch(e){}
 }
 
+
+/* ---------- Activiteitenplanner: beste momenten per activiteit (score 0-10 per uur) ---------- */
+const PLA=[['fiets','Fietsen',2],['wandel','Wandelen',2],['ren','Hardlopen',1],['bbq','BBQ / terras',3],['was','Was buiten',4],['tuin','Tuinieren',2]];
+let plAct=localStorage.getItem('wa-plan')||'fiets',PLD=null;
+const tPen=(a,lo,hi)=>a<lo?lo-a:a>hi?a-hi:0;
+function plScore(k,h){const p=h.p||0,r=h.r||0,g=h.g||0,a=h.a,t=h.t;let s=10;
+  if(k==='fiets')s-=p/12+r*3+Math.max(0,g-25)/5+tPen(a,12,22)/2.5;
+  else if(k==='wandel')s-=p/14+r*2.5+Math.max(0,g-35)/6+tPen(a,8,20)/3;
+  else if(k==='ren')s-=p/16+r*2+Math.max(0,g-30)/6+tPen(a,6,16)/2;
+  else if(k==='bbq')s-=p/8+r*5+Math.max(0,g-25)/4+tPen(t,18,28)/1.5;
+  else if(k==='was')s-=p/7+r*8+Math.max(0,h.u-60)/8+Math.max(0,5-t)/1.5-Math.min(1,Math.max(0,g-8)/20);
+  else s-=p/10+r*3+Math.max(0,g-40)/6+tPen(a,10,24)/2.5;
+  if(!h.d)s-=k==='ren'?1.5:3;return Math.max(0,Math.min(10,s))}
+const plWhy=h=>[(h.p||0)>=40?'kans op regen '+h.p+'%':'droog',Math.round(h.t)+'°',(h.g||0)>=40?'stoten '+Math.round(h.g)+' km/u':'weinig wind'].join(' · ');
+const plCol=v=>`hsl(${Math.round(v*12)},70%,${v<5?42:45}%)`;
+async function planner(){
+  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,wind_gusts_10m,relative_humidity_2m,is_day&forecast_days=7&timezone=auto`);if(!r.ok)throw 0;const d=(await r.json()).hourly;
+    PLD=d.time.map((t,i)=>({t:d.temperature_2m[i],a:d.apparent_temperature[i],p:d.precipitation_probability[i],r:d.precipitation[i],g:d.wind_gusts_10m[i],u:d.relative_humidity_2m[i],d:d.is_day[i],tm:t}));plDraw()
+  }catch(e){$('plb').innerHTML='<p class="err">De planner kon niet geladen worden.</p>'}}
+function plDraw(){if(!PLD)return;const A=PLA.find(a=>a[0]===plAct)||PLA[0],k=A[0],len=A[2],now=new Date(),nowS=new Date(now.getTime()-now.getTimezoneOffset()*6e4).toISOString().slice(0,13);
+  $('plc').innerHTML=PLA.map(a=>`<button type="button" data-pl="${a[0]}" aria-pressed="${a[0]===k}">${a[1]}</button>`).join('');
+  const S=PLD.map(h=>plScore(k,h));
+  // vensters van 'len' uur tussen 7 en 22 uur, vanaf nu; gemiddelde, maar het slechtste uur telt dubbel
+  const W=[];PLD.forEach((h,i)=>{const hr=+h.tm.slice(11,13);if(i+len>PLD.length||hr<7||hr+len>22)return;
+    if(h.tm.slice(0,13)<nowS)return;
+    const sl=S.slice(i,i+len);W.push({i,v:(sl.reduce((x,y)=>x+y,0)+Math.min(...sl))/(len+1)})});
+  W.sort((a,b)=>b.v-a.v);const best=[];for(const w of W){if(best.length>=3)break;if(best.every(b=>Math.abs(b.i-w.i)>=len+2))best.push(w)}
+  const dl=t=>{const x=new Date(t),td=new Date();const dd=Math.round((new Date(x.toDateString())-new Date(td.toDateString()))/864e5);return dd===0?'Vandaag':dd===1?'Morgen':x.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'short'})};
+  $('plb').innerHTML=best.length?best.map(w=>{const h=PLD[w.i],e=PLD[w.i+len]||PLD[w.i+len-1];return `<div><em style="background:${plCol(w.v)};color:#071018">${nl(w.v,1)}</em><b>${dl(h.tm)}</b>${h.tm.slice(11,16)} – ${e.tm.slice(11,16)}<br><span>${plWhy(h)}</span></div>`}).join(''):'<p>Geen goed moment gevonden in de komende 7 dagen.</p>';
+  // overzicht: per dag de uren 7..21 als gekleurde vakjes
+  let g='<span></span>'+Array.from({length:15},(_,j)=>`<span class="hh">${7+j}</span>`).join('');
+  const days=[...new Set(PLD.map(h=>h.tm.slice(0,10)))];
+  days.forEach(dy=>{g+=`<span>${dl(dy+'T12:00').replace(/ \d+ \w+\.?$/,'').slice(0,9)}</span>`;for(let hr=7;hr<22;hr++){const i=PLD.findIndex(h=>h.tm===dy+'T'+String(hr).padStart(2,'0')+':00');
+    g+=i<0?'<i></i>':`<i style="background:${plCol(S[i])}" title="${dl(dy+'T12:00')} ${hr}:00 · score ${nl(S[i],1)} · ${plWhy(PLD[i])}"></i>`}});
+  $('plg').innerHTML=g;$('plsrc').textContent='Open-Meteo · '+st.n+' · beste momenten om te '+A[1].toLowerCase().replace('bbq / terras','barbecueën').replace('was buiten','wassen')}
+$('plc').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(!b)return;plAct=b.dataset.pl;try{localStorage.setItem('wa-plan',plAct)}catch(_){}plDraw()});
+
 /* ---------- UV, lucht, pollen ---------- */
 async function air(){
   const P=[['grass_pollen','Graspollen',[10,50,200]],['birch_pollen','Berkenpollen',[10,100,500]],['alder_pollen','Elzenpollen',[10,100,500]],['mugwort_pollen','Bijvoet',[10,50,200]],['olive_pollen','Olijf',[10,100,500]],['ragweed_pollen','Ambrosia',[5,20,100]]];
@@ -1322,8 +1374,8 @@ function holoPick(e){const el=e.target.closest('[data-c]');if(!el||!HO)return;if
   const c=HO.C[+el.dataset.c];if(!c)return;st={...st,n:c.n,lat:c.la,lon:c.lo,f1:null};go();scrollTo({top:0,behavior:'smooth'})}
 ['click','keydown'].forEach(t=>{$('holabs').addEventListener(t,holoPick);$('horank').addEventListener(t,holoPick)});
 
-function all(){holo();weather();gdacs();quakes();hurricanes();raceWeekend();week();air();world();$('dt').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('upd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
-function go(){save();head();maps();holo();weather();drawMap();gLoad();raceWeekend();week();air();hurricanes()}
+function all(){holo();weather();gdacs();quakes();hurricanes();raceWeekend();week();planner();air();world();$('dt').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('upd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
+function go(){save();head();maps();holo();weather();drawMap();gLoad();raceWeekend();week();planner();air();hurricanes()}
 
 $('places').addEventListener('click',e=>{
   const v=e.target.closest('[data-v]'),x=e.target.closest('[data-x]');
