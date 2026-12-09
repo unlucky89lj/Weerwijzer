@@ -363,6 +363,7 @@ iframe{background:rgba(255,255,255,.04)}
 .hfly{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px}.hfly button{border:1px solid rgba(127,232,255,.3);background:rgba(127,232,255,.06);color:#cfe3ee;padding:4px 10px;border-radius:14px;font:600 12px Archivo,sans-serif;cursor:pointer}.hfly button[aria-pressed=true]{border-color:#9fe3ff;color:#fff;background:rgba(127,232,255,.2)}
 .hbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.hbar .hmode{margin:0 0 6px}
 .hoplane .ht{position:absolute;width:256px;height:256px;display:block}
+#hocloud{position:absolute;left:0;top:0;width:1024px;height:1280px;filter:url(#hclf);opacity:.6;pointer-events:none}.m-nt #hocloud{opacity:.3}.m-glas #hocloud{opacity:.45}
 #hobase,#horain,#hoanc{position:absolute;inset:0}#horain{opacity:.85}#hoanc i{position:absolute;width:2px;height:2px}
 .hotint{position:absolute;inset:0;background:#3a8fd0;mix-blend-mode:color;opacity:0}
 .m-glas #hobase .ht{filter:grayscale(1) brightness(1.25) contrast(1.9)}.m-glas .hotint{opacity:1}.m-glas .hotint::after{content:"";position:absolute;inset:0;background:rgba(5,12,24,.45)}
@@ -378,7 +379,7 @@ iframe{background:rgba(255,255,255,.04)}
 .hl[data-c]:hover b,.hl[data-c]:focus-visible b{background:rgba(20,70,90,.95);border-color:#9fe3ff}
 .hmode{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap;margin:0 0 6px}
 .hmode button{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#cfe3ee;padding:4px 10px;border-radius:14px;font:600 12px Archivo,sans-serif;cursor:pointer}
-.hmode button[aria-pressed=true]{background:#9fe3ff;border-color:#9fe3ff;color:#061420}
+#hwolk{margin-left:8px}.hmode button[aria-pressed=true]{background:#9fe3ff;border-color:#9fe3ff;color:#061420}
 .hcred{display:block;text-align:right;font-size:10.5px;color:#7f97a8;margin:2px 6px 0}
 @media(max-width:620px){.hl b span{display:none}.hl.open b span{display:inline}.hl.open b{background:rgba(20,70,90,.95);border-color:#9fe3ff}.hl b{font-size:14px;padding:2px 7px}.hostage{height:min(100vw,470px)}}
 .hk{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(40px,1fr) auto;align-items:center;gap:8px;font-size:13px;margin-bottom:10px}
@@ -463,9 +464,9 @@ iframe{background:rgba(255,255,255,.04)}
     <h2>NEDERLAND NU<small id="hosrc">Open-Meteo</small></h2>
     <div class="hob">
       <div class="hol"><div class="hot" id="hot">–</div><div class="hrg" id="hrg"></div></div>
-      <div class="hom"><div class="hbar"><div class="hfly" role="group" aria-label="Vlieg naar"><button type="button" data-fly="nl" aria-pressed="true">Heel NL</button><button type="button" data-fly="rs">Randstad</button><button type="button" data-fly="wd">Wadden</button><button type="button" data-fly="zl">Zuid-Limburg</button><button type="button" data-fly="me">Mijn plek</button></div><div class="hmode" role="group" aria-label="Kaartstand"><button type="button" data-hm="auto" aria-pressed="true">Auto</button><button type="button" data-hm="glas" aria-pressed="false">Nachtglas</button><button type="button" data-hm="sat" aria-pressed="false">Satelliet</button><button type="button" data-hm="nt" aria-pressed="false">Nacht</button></div></div>
-        <div class="hostage" id="hostage" role="group" aria-label="Kaart van Nederland met de temperatuur per stad"><div class="hoplane" id="hoplane"><div id="hobase"></div><div class="hotint"></div><div id="horain"></div><div id="hoanc"></div></div><div class="holabs" id="holabs"></div></div>
-        <small class="hcred">Beeld © Esri, NASA · buien © RainViewer</small>
+      <div class="hom"><div class="hbar"><div class="hfly" role="group" aria-label="Vlieg naar"><button type="button" data-fly="nl" aria-pressed="true">Heel NL</button><button type="button" data-fly="rs">Randstad</button><button type="button" data-fly="wd">Wadden</button><button type="button" data-fly="zl">Zuid-Limburg</button><button type="button" data-fly="me">Mijn plek</button></div><div class="hmode" role="group" aria-label="Kaartstand"><button type="button" data-hm="auto" aria-pressed="true">Auto</button><button type="button" data-hm="glas" aria-pressed="false">Nachtglas</button><button type="button" data-hm="sat" aria-pressed="false">Satelliet</button><button type="button" data-hm="nt" aria-pressed="false">Nacht</button><button type="button" id="hwolk" aria-pressed="true">Wolken</button></div></div>
+        <div class="hostage" id="hostage" role="group" aria-label="Kaart van Nederland met de temperatuur per stad"><div class="hoplane" id="hoplane"><div id="hobase"></div><div class="hotint"></div><img id="hocloud" alt="" hidden><div id="horain"></div><div id="hoanc"></div></div><div class="holabs" id="holabs"></div></div>
+        <small class="hcred">Beeld © Esri, NASA · wolken © EUMETSAT · buien © RainViewer</small><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hclf" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 0 0 0 0"/><feGaussianBlur stdDeviation="5"/></filter></svg>
         <div class="htl"><button id="hoplay" type="button" aria-label="Komende 12 uur afspelen"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><input id="hoh" type="range" min="0" max="12" value="0" aria-label="Uur op de kaart"><b id="hohl">nu</b></div></div>
       <div class="hor"><h3 id="hoth">STEDEN NU</h3><div id="horank"><p>Laden…</p></div></div>
     </div>
@@ -1211,6 +1212,13 @@ function hoBase(){const m=hoEff(),want=m==='nt'?'nt':'day',card=$('nederland');c
 // buien van nu (RainViewer levert tot zoom 7: tegels van 512 px, elk 2×2 kaarttegels)
 async function hoRain(){try{const d=await(await fetch('https://api.rainviewer.com/public/weather-maps.json')).json(),f=d.radar.past[d.radar.past.length-1].path;let g='';
   for(let y=41;y<=43;y++)for(let x=65;x<=66;x++)g+=`<img class="ht" style="left:${(x*2-HX)*256}px;top:${(y*2-HY)*256}px;width:512px;height:512px" alt="" src="${d.host}${f}/512/7/${x}/${y}/2/1_1.png">`;$('horain').innerHTML=g}catch(e){}}
+// wolken van nu: wolkenmasker van Meteosat (EUMETSAT, elke 15 min); filter #hclf maakt wolk wit en helder land/water doorzichtig
+let hoWolk=localStorage.getItem('wa-holo-wolk')!=='0';
+function hoCloud(){const im=$('hocloud'),b=$('hwolk');b.setAttribute('aria-pressed',String(hoWolk));im.hidden=!hoWolk;if(!hoWolk)return;
+  const n=2**HZ,m=40075016.686/n,o=20037508.343,x0=-o+HX*m,x1=x0+HNX*m,y1=o-HY*m,y0=y1-HNY*m;
+  const u=`https://view.eumetsat.int/geoserver/ows?service=WMS&request=GetMap&version=1.3.0&layers=msg_fes:clm&styles=&format=image/png&transparent=true&crs=EPSG:3857&bbox=${x0.toFixed(0)},${y0.toFixed(0)},${x1.toFixed(0)},${y1.toFixed(0)}&width=256&height=320&_=${Math.floor(Date.now()/9e5)}`;
+  if(im.getAttribute('src')!==u)im.src=u}
+$('hwolk').addEventListener('click',()=>{hoWolk=!hoWolk;try{localStorage.setItem('wa-holo-wolk',hoWolk?'1':'0')}catch(e){}hoCloud()});
 // beeld van de kaart: zoom z, verschuiving tx/ty (px in het gekantelde vlak), draaien rz en kantelen rx (rondvlucht en slepen)
 const HV={z:1,tx:0,ty:0,rz:-8,rx:52,f:'nl'};
 const hoK=()=>{const s=$('hostage'),w=s.clientWidth,h=s.clientHeight;return Math.min(w/980,h/760)};
@@ -1253,7 +1261,7 @@ async function holo(){
     // per stad: nu + de komende 12 uur (voor de tijdschuif)
     C.forEach((c,i)=>{const a=A[i+1];c.t=a.current.temperature_2m;c.p=a.current.precipitation||0;c.T=a.hourly.temperature_2m;c.P=a.hourly.precipitation});
     const all=C.flatMap(c=>[c.t,...c.T]).filter(v=>v!=null);
-    HO={C,me:A[0].current,times:A[1]?A[1].hourly.time:[],lo:Math.min(...all),hi:Math.max(...all),k:+$('hoh').value||0};holoDraw();hoRain();
+    HO={C,me:A[0].current,times:A[1]?A[1].hourly.time:[],lo:Math.min(...all),hi:Math.max(...all),k:+$('hoh').value||0};holoDraw();hoRain();hoCloud();
   }catch(e){$('horank').innerHTML='<p class="err">De temperatuur per stad kon niet geladen worden.</p>'}
 }
 function holoDraw(){
