@@ -337,8 +337,7 @@ iframe{background:rgba(255,255,255,.04)}
 .hr b{font-size:17px;color:var(--ink)}.hr small{font-size:11px;color:#8fd8ff}
 .hr.on{background:rgba(111,211,255,.14);border-color:rgba(159,227,255,.45);box-shadow:0 0 16px rgba(111,211,255,.25)}
 .wd .wi{display:block;margin:6px 0 2px}
-.hcity[data-c],.hk[data-c]{cursor:pointer}.hcity[data-c]:hover>rect+ellipse,.hcity[data-c]:focus-visible>rect+ellipse{stroke-width:3}
-.hcity[data-c]:hover rect[rx],.hcity[data-c]:focus-visible rect[rx]{stroke-width:1.8;fill:rgba(20,70,90,.95)}.hcity:focus{outline:none}
+.hk[data-c]{cursor:pointer}
 .hk[data-c]:hover,.hk[data-c]:focus-visible{background:rgba(111,211,255,.1);outline:none}
 /* holo-kaart Nederland */
 .holo{grid-column:span 12;background:radial-gradient(ellipse at 50% 45%,rgba(16,80,100,.5),rgba(6,26,34,.55) 60%,rgba(3,14,22,.6));border-color:rgba(127,232,255,.25)}
@@ -354,7 +353,28 @@ iframe{background:rgba(255,255,255,.04)}
 .hot small{display:block;font:500 14px/1.4 Archivo,sans-serif;color:var(--muted);text-shadow:none;margin-top:8px}
 .hrg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:16px;text-align:center;font-size:12px;color:var(--muted)}
 .hrg svg{width:100%;max-width:84px;height:auto;display:block;margin:0 auto 4px}
-.hom svg{width:100%;height:auto;display:block;overflow:visible}
+/* satellietkaart (9 december): foto schuin in 3D, randen vloeien weg in het donker; labels staan er rechtop boven */
+.hostage{position:relative;height:clamp(300px,50vw,470px);perspective:1100px;overflow:hidden;border-radius:16px}
+.hoplane{position:absolute;left:50%;top:50%;width:1024px;height:1280px;--s:scale(.45);transform:translate(-50%,-50%) var(--s) rotateX(52deg) rotateZ(-8deg);-webkit-mask-image:radial-gradient(ellipse 52% 48% at 48% 52%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 52% 48% at 48% 52%,#000 62%,transparent 100%)}
+.hoplane .ht{position:absolute;width:256px;height:256px;display:block}
+#hobase,#horain,#hoanc{position:absolute;inset:0}#horain{opacity:.85}#hoanc i{position:absolute;width:2px;height:2px}
+.hotint{position:absolute;inset:0;background:#3a8fd0;mix-blend-mode:color;opacity:0}
+.m-glas #hobase .ht{filter:grayscale(1) brightness(1.25) contrast(1.9)}.m-glas .hotint{opacity:1}.m-glas .hotint::after{content:"";position:absolute;inset:0;background:rgba(5,12,24,.45)}
+.holabs{position:absolute;inset:0;pointer-events:none}
+.hl{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;outline:none}
+.hl b{display:flex;align-items:center;gap:6px;background:rgba(9,18,32,.88);border:1px solid rgba(127,232,255,.45);border-radius:10px;padding:3px 9px;font:700 16px/1.2 Rajdhani,Archivo,sans-serif;color:#fff;white-space:nowrap}
+.hl b span{font:600 12px Archivo,sans-serif;color:#cfe6f0}
+.hl b::before{content:"";width:8px;height:8px;border-radius:50%;background:#4fb3ff;box-shadow:0 0 8px #4fb3ff}
+.hl>i{width:2px;height:var(--hh);background:linear-gradient(#7fe8ff,rgba(127,232,255,0))}
+.hl.wet b{border-color:#6fb6ff}.hl.wet b::after{content:"";width:9px;height:11px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -8 12 14'%3E%3Cpath d='M0-7C3-3 5-1 5 2A5 5 0 0 1-5 2C-5-1-3-3 0-7Z' fill='%236fb6ff'/%3E%3C/svg%3E") center/contain no-repeat}
+.hl.wet>i{background:linear-gradient(#4f9fff,rgba(79,159,255,0))}
+.hl.me{cursor:default}.hl.me b{border-color:#ff9a5c}.hl.me b::before{background:#ff9a5c;box-shadow:0 0 8px #ff9a5c}.hl.me>i{background:linear-gradient(#ff9a5c,rgba(255,154,92,0))}
+.hl[data-c]:hover b,.hl[data-c]:focus-visible b{background:rgba(20,70,90,.95);border-color:#9fe3ff}
+.hmode{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap;margin:0 0 6px}
+.hmode button{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#cfe3ee;padding:4px 10px;border-radius:14px;font:600 12px Archivo,sans-serif;cursor:pointer}
+.hmode button[aria-pressed=true]{background:#9fe3ff;border-color:#9fe3ff;color:#061420}
+.hcred{display:block;text-align:right;font-size:10.5px;color:#7f97a8;margin:2px 6px 0}
+@media(max-width:620px){.hl b span{display:none}.hl b{font-size:14px;padding:2px 7px}.hostage{height:min(100vw,470px)}}
 .hk{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(40px,1fr) auto;align-items:center;gap:8px;font-size:13px;margin-bottom:10px}
 .hk i{font:600 12px Rajdhani,sans-serif;font-style:normal;color:var(--glow)}
 .hk em{height:4px;border-radius:2px;background:rgba(127,232,255,.12);position:relative}.hk em span{position:absolute;inset:0 auto 0 0;border-radius:2px;background:linear-gradient(90deg,rgba(127,232,255,.3),var(--glow));box-shadow:0 0 8px rgba(127,232,255,.5)}
@@ -437,7 +457,9 @@ iframe{background:rgba(255,255,255,.04)}
     <h2>NEDERLAND NU<small id="hosrc">Open-Meteo</small></h2>
     <div class="hob">
       <div class="hol"><div class="hot" id="hot">–</div><div class="hrg" id="hrg"></div></div>
-      <div class="hom"><svg id="hosvg" viewBox="230 0 560 450" role="img" aria-label="Kaart van Nederland met de temperatuur per stad"></svg>
+      <div class="hom"><div class="hmode" role="group" aria-label="Kaartstand"><button type="button" data-hm="auto" aria-pressed="true">Auto</button><button type="button" data-hm="glas" aria-pressed="false">Nachtglas</button><button type="button" data-hm="sat" aria-pressed="false">Satelliet</button><button type="button" data-hm="nt" aria-pressed="false">Nacht</button></div>
+        <div class="hostage" id="hostage" role="group" aria-label="Kaart van Nederland met de temperatuur per stad"><div class="hoplane" id="hoplane"><div id="hobase"></div><div class="hotint"></div><div id="horain"></div><div id="hoanc"></div></div><div class="holabs" id="holabs"></div></div>
+        <small class="hcred">Beeld © Esri, NASA · buien © RainViewer</small>
         <div class="htl"><button id="hoplay" type="button" aria-label="Komende 12 uur afspelen"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><input id="hoh" type="range" min="0" max="12" value="0" aria-label="Uur op de kaart"><b id="hohl">nu</b></div></div>
       <div class="hor"><h3 id="hoth">STEDEN NU</h3><div id="horank"><p>Laden…</p></div></div>
     </div>
@@ -1169,8 +1191,22 @@ async function world(){
    kaart schuin bekeken: x/y in een vlak raster, daarna scheef getrokken; de lichtstraal per stad staat rechtop.
    Straalhoogte en labelplek zijn per stad zo gekozen dat de labels elkaar niet raken. */
 const NLC=[['Amsterdam',52.373,4.89,60],['Rotterdam',51.922,4.479,40],['Utrecht',52.09,5.12,70],['Groningen',53.219,6.567,50],['Leeuwarden',53.2,5.8,50],['Zwolle',52.51,6.09,60],['Enschede',52.22,6.89,60],['Arnhem',51.98,5.9,55],['Eindhoven',51.44,5.47,55],['Maastricht',50.85,5.69,50],['Middelburg',51.5,3.61,45]];
-const NLP='145,95.6 175,97.2 210,61.6 260,24.3 300,21.1 360,16.2 370,35.6 390,48.6 390,89.1 375,145.8 340,162 375,189.5 365,215.5 340,243 280,275.4 265,280.3 290,332.1 280,385.6 255,405 270,445.5 240,453.6 235,429.3 245,388.8 220,364.5 175,335.3 150,340.2 110,353.2 55,367.7 7,353.2 30,315.9 70,291.6 80,254.3 115,210.6 130,178.2 140,129.6';
-const hoP=(la,lo)=>{const x=(lo-3.3)*100,y=(53.55-la)*162;return[60+1.5*x+.55*y,40+.8*y]};
+// satellietkaart van Nederland, schuin bekeken (9 december): kaarttegels zoom 8, x 130..133, y 82..86
+const HZ=8,HX=130,HY=82,HNX=4,HNY=5;
+const hoXY=(la,lo)=>{const n=2**HZ,x=(lo+180)/360*n,s=Math.log(Math.tan(Math.PI/4+la*Math.PI/360));return[(x-HX)*256,((1-s/Math.PI)/2*n-HY)*256]};
+let hoMode=localStorage.getItem('wa-holo-mode')||'auto',hoTiles='';
+// stand: auto = nachtglas overdag, stadslichten na zonsondergang; alleen de tegels van de gekozen stand worden geladen (geheugen telefoon)
+function hoEff(){if(hoMode!=='auto')return hoMode;try{return sunPos(52.2,5.3,new Date()).el<-3?'nt':'glas'}catch(e){return'glas'}}
+function hoBase(){const m=hoEff(),want=m==='nt'?'nt':'day',card=$('nederland');card.classList.remove('m-glas','m-sat','m-nt');card.classList.add('m-'+m);
+  document.querySelectorAll('[data-hm]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hm===hoMode)));
+  if(hoTiles===want)return;hoTiles=want;let h='';
+  for(let j=0;j<HNY;j++)for(let i=0;i<HNX;i++){const x=HX+i,y=HY+j;h+=`<img class="ht" style="left:${i*256}px;top:${j*256}px" alt="" src="${want==='nt'?`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${HZ}/${y}/${x}.png`:`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${HZ}/${y}/${x}`}">`}
+  $('hobase').innerHTML=h}
+// buien van nu (RainViewer levert tot zoom 7: tegels van 512 px, elk 2×2 kaarttegels)
+async function hoRain(){try{const d=await(await fetch('https://api.rainviewer.com/public/weather-maps.json')).json(),f=d.radar.past[d.radar.past.length-1].path;let g='';
+  for(let y=41;y<=43;y++)for(let x=65;x<=66;x++)g+=`<img class="ht" style="left:${(x*2-HX)*256}px;top:${(y*2-HY)*256}px;width:512px;height:512px" alt="" src="${d.host}${f}/512/7/${x}/${y}/2/1_1.png">`;$('horain').innerHTML=g}catch(e){}}
+function hoFit(){const s=$('hostage'),w=s.clientWidth,h=s.clientHeight;if(w)$('hoplane').style.setProperty('--s',`scale(${Math.min(w/980,h/760).toFixed(3)}) translate(1%,-6%)`)}
+document.querySelectorAll('[data-hm]').forEach(b=>b.addEventListener('click',()=>{hoMode=b.dataset.hm;try{localStorage.setItem('wa-holo-mode',hoMode)}catch(e){}holoDraw()}));
 let HO=null;
 async function holo(){
   try{
@@ -1183,35 +1219,25 @@ async function holo(){
     // per stad: nu + de komende 12 uur (voor de tijdschuif)
     C.forEach((c,i)=>{const a=A[i+1];c.t=a.current.temperature_2m;c.p=a.current.precipitation||0;c.T=a.hourly.temperature_2m;c.P=a.hourly.precipitation});
     const all=C.flatMap(c=>[c.t,...c.T]).filter(v=>v!=null);
-    HO={C,me:A[0].current,times:A[1]?A[1].hourly.time:[],lo:Math.min(...all),hi:Math.max(...all),k:+$('hoh').value||0};holoDraw();
+    HO={C,me:A[0].current,times:A[1]?A[1].hourly.time:[],lo:Math.min(...all),hi:Math.max(...all),k:+$('hoh').value||0};holoDraw();hoRain();
   }catch(e){$('horank').innerHTML='<p class="err">De temperatuur per stad kon niet geladen worden.</p>'}
 }
 function holoDraw(){
-  if(!HO)return;const{C,me}=HO,sv=$('hosvg'),short=sv.clientWidth&&sv.clientWidth<620,fs=short?20:14,lh=short?30:24;
-  // gekozen uur op de tijdschuif: 0 = nu; straal groeit mee met de temperatuur, blauw bij regen
+  if(!HO)return;const{C,me}=HO,stg=$('hostage');
+  // gekozen uur op de tijdschuif: 0 = nu; paaltje groeit mee met de temperatuur, blauw met druppel bij regen
   const k=HO.k||0,span=(HO.hi-HO.lo)||1;
-  C.forEach(c=>{c.v=k&&c.T&&c.T[k]!=null?c.T[k]:c.t;c.w=(k&&c.P?c.P[k]:c.p)>=0.1;c.hh=Math.round(c.h*(.7+.6*(c.v-HO.lo)/span))});
-  const land=`<g transform="translate(60,40) matrix(1.5,0,0.55,0.8,0,0)"><polygon points="${NLP}"/><polygon points="140,82 150,66 158,72 152,86"/><polygon points="190,32 215,22 222,26 196,36"/><polygon points="236,16 258,10 262,14 240,20"/></g>`;
-  let g=`<defs><pattern id="hgr" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="rgba(127,232,255,.16)" stroke-width=".6"/></pattern>
-    <linearGradient id="htop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#145566"/><stop offset="1" stop-color="#0a2f3b"/></linearGradient>
-    <linearGradient id="hbm" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7fe8ff"/><stop offset="1" stop-color="#7fe8ff" stop-opacity="0"/></linearGradient>
-    <linearGradient id="hbo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="#ff9a5c" stop-opacity="0"/></linearGradient>
-    <linearGradient id="hbr" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4f9fff"/><stop offset="1" stop-color="#4f9fff" stop-opacity="0"/></linearGradient>
-    <filter id="hgl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-    <ellipse cx="500" cy="405" rx="300" ry="40" fill="rgba(127,232,255,.07)"/>`;
-  for(let k=16;k>0;k-=2)g+=`<g transform="translate(0,${k})" fill="#082731" stroke="rgba(127,232,255,.28)" stroke-width=".5">${land}</g>`;
-  g+=`<g fill="url(#htop)" stroke="#7fe8ff" stroke-width="1.4" filter="url(#hgl)">${land}</g><g fill="url(#hgr)">${land}</g>
-    <polygon transform="translate(60,40) matrix(1.5,0,0.55,0.8,0,0)" points="175,97 210,108.5 230,145.8 255,170 220,194 180,186 175,150" fill="#04161e" stroke="rgba(127,232,255,.45)" stroke-width=".8"/>`;
-  const S=C.slice().sort((a,b)=>a.me-b.me);   // thuisbasis als laatste: bovenop
-  S.forEach(c=>{const[x,y]=hoP(c.la,c.lo),col=c.me?'#ff9a5c':c.w?'#6fb6ff':'#7fe8ff',top=y-c.hh,txt=(short?'':esc(c.n)+' ')+Math.round(c.v)+'°',w=Math.round(txt.length*fs*.5+16);
-    // elke stad is tikbaar: wordt dan je plek (onzichtbaar vlak over straal en label als tikgebied)
-    g+=`<g class="hcity${c.me?' me':''}"${c.me?'':` data-c="${C.indexOf(c)}" tabindex="0" role="button" aria-label="Maak ${esc(c.n)} je plek"`}><title>${c.me?esc(c.n)+' (jouw plek)':'Tik: maak '+esc(c.n)+' je plek'}</title>
-      <rect x="${x-Math.max(w,30)/2}" y="${top-lh-6}" width="${Math.max(w,30)}" height="${c.hh+lh+14}" fill="transparent"/><ellipse cx="${x}" cy="${y}" rx="10" ry="4" fill="none" stroke="${col}" stroke-width="1.4"/><rect x="${x-1.5}" y="${top}" width="3" height="${c.hh}" fill="url(#${c.me?'hbo':c.w?'hbr':'hbm'})"/>
-      <circle cx="${x}" cy="${y}" r="${c.me?3.5:3}" fill="${col}" filter="url(#hgl)"/>
-      <rect x="${x-w/2}" y="${top-lh-2}" width="${w}" height="${lh}" rx="3" fill="rgba(4,22,30,.9)" stroke="${col}" stroke-width=".8"/>
-      <text x="${x}" y="${top-2-lh/2+fs*.36}" text-anchor="middle" font-family="Rajdhani,Archivo,sans-serif" font-weight="600" font-size="${fs}" fill="#eafcff">${txt}</text>${c.w?`<path transform="translate(${x+w/2+8},${top-2-lh/2}) scale(${fs/14})" d="M0-7C3-3 5-1 5 2A5 5 0 0 1-5 2C-5-1-3-3 0-7Z" fill="#6fb6ff"/>`:''}</g>`});
-  sv.innerHTML=g;
-  sv.setAttribute('aria-label','Kaart van Nederland: '+C.map(c=>c.n+' '+Math.round(c.v)+' graden'+(c.w?' met regen':'')).join(', '));
+  C.forEach(c=>{c.v=k&&c.T&&c.T[k]!=null?c.T[k]:c.t;c.w=(k&&c.P?c.P[k]:c.p)>=0.1;c.hh=Math.round(12+34*(c.v-HO.lo)/span)});
+  hoBase();hoFit();
+  // ankerpunten liggen in het gekantelde vlak; de labels staan rechtop op de plek waar het anker na de kanteling uitkomt
+  $('hoanc').innerHTML=C.map(c=>{const[x,y]=hoXY(c.la,c.lo);return`<i style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"></i>`}).join('');
+  const sr=stg.getBoundingClientRect(),AN=$('hoanc').children;
+  $('holabs').innerHTML=C.map((c,i)=>{const r=AN[i].getBoundingClientRect();
+    return `<div class="hl${c.me?' me':''}${c.w?' wet':''}" style="left:${(r.left-sr.left).toFixed(1)}px;top:${(r.top-sr.top).toFixed(1)}px;--hh:${c.hh}px;z-index:${c.me?999:Math.max(1,Math.round(r.top-sr.top))}"${c.me?' title="Jouw plek"':` data-c="${i}" tabindex="0" role="button" aria-label="Maak ${esc(c.n)} je plek"`}><b><span>${esc(c.n)}</span>${Math.round(c.v)}°</b><i></i></div>`}).join('');
+  // labels die elkaar raken: het achterste (noordelijke) paaltje omhoog tot het vrij staat
+  const L=[...$('holabs').children].sort((a,b)=>b.offsetTop-a.offsetTop),done=[];
+  L.forEach(el=>{const b=el.firstElementChild;for(let n=0;n<8;n++){const r=b.getBoundingClientRect(),hit=done.find(q=>r.left<q.right+3&&r.right>q.left-3&&r.top<q.bottom+3&&r.bottom>q.top-3);if(!hit)break;
+    el.style.setProperty('--hh',(parseFloat(el.style.getPropertyValue('--hh'))+(r.bottom-hit.top)+4)+'px')}done.push(b.getBoundingClientRect())});
+  stg.setAttribute('aria-label','Kaart van Nederland: '+C.map(c=>c.n+' '+Math.round(c.v)+' graden'+(c.w?' met regen':'')).join(', '));
   const m=C.find(c=>c.me),ring=(p,col,v,n,lab)=>`<div><svg viewBox="0 0 80 80" role="img" aria-label="${lab}"><circle cx="40" cy="40" r="34" fill="none" stroke="rgba(127,232,255,.12)" stroke-width="6"/><circle cx="40" cy="40" r="26" fill="none" stroke="rgba(127,232,255,.18)" stroke-dasharray="2 4"/><circle cx="40" cy="40" r="34" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(Math.min(100,p)*2.136).toFixed(1)} 214" transform="rotate(-90 40 40)" style="filter:drop-shadow(0 0 4px ${col})"/><text x="40" y="46" text-anchor="middle" font-family="Rajdhani,Archivo,sans-serif" font-weight="700" font-size="18" fill="#f2fdff">${v}</text></svg>${n}</div>`;
   $('hot').innerHTML=`${Math.round(me.temperature_2m)}°<small>${esc(st.n)} · ${wmo(me.weather_code)}</small>`;
   $('hrg').innerHTML=ring(me.relative_humidity_2m,'#7fe8ff',me.relative_humidity_2m+'%','vocht','Luchtvochtigheid '+me.relative_humidity_2m+' procent')+
@@ -1221,7 +1247,7 @@ function holoDraw(){
   $('horank').innerHTML=R.map((c,i)=>`<div class="hk${c.me?' me':''}"${c.me?'':` data-c="${C.indexOf(c)}" tabindex="0" role="button" title="Maak ${esc(c.n)} je plek"`}><i>NR ${i+1}</i><span>${esc(c.n)}</span><em><span style="width:${Math.max(4,Math.round((c.v-mn)/(mx-mn)*100))}%"></span></em><b>${nl(c.v)}°</b></div>`).join('');
   $('hosrc').textContent='Open-Meteo · '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(m?'':' · thuisbasis buiten Nederland')+' · tik op een stad om hem je plek te maken';
 }
-new ResizeObserver(()=>holoDraw()).observe($('hosvg'));
+new ResizeObserver(()=>holoDraw()).observe($('hostage'));
 // tijdschuif: 0 = nu, 1..12 = komende uren; afspelen loopt elk uur langs
 let hoTimer=0;
 function hoSet(k){if(!HO)return;HO.k=k;$('hoh').value=k;const t=k&&HO.times[k]?HO.times[k].slice(11,16):'';$('hohl').textContent=k?t:'nu';$('hoth').textContent=k?'STEDEN OM '+t:'STEDEN NU';holoDraw()}
@@ -1232,7 +1258,7 @@ $('hoplay').addEventListener('click',()=>{if(hoTimer){hoStop();return}if(+$('hoh
 // stad op de holo-kaart of in de ranglijst kiezen = die stad wordt je plek
 function holoPick(e){const el=e.target.closest('[data-c]');if(!el||!HO)return;if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();
   const c=HO.C[+el.dataset.c];if(!c)return;st={...st,n:c.n,lat:c.la,lon:c.lo,f1:null};go();scrollTo({top:0,behavior:'smooth'})}
-['click','keydown'].forEach(t=>{$('hosvg').addEventListener(t,holoPick);$('horank').addEventListener(t,holoPick)});
+['click','keydown'].forEach(t=>{$('holabs').addEventListener(t,holoPick);$('horank').addEventListener(t,holoPick)});
 
 function all(){holo();weather();gdacs();quakes();hurricanes();raceWeekend();week();air();world();$('dt').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('upd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
 function go(){save();head();maps();holo();weather();drawMap();gLoad();raceWeekend();week();air();hurricanes()}
