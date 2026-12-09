@@ -252,6 +252,13 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
 .ringlab{color:#bff0ff;text-shadow:0 0 6px rgba(111,211,255,.8),0 0 3px #000,0 0 3px #000}
 @media(prefers-reduced-motion:reduce){.hbeam b{animation:none;opacity:.6}}
 .nightmap .leaflet-labels-pane{opacity:.62}
+/* urenstrook onder Nu (9 december), zelfde tegels als de startpagina */
+.hrs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(48px,1fr);gap:5px;overflow-x:auto;scrollbar-width:none;margin-top:10px}
+.hr{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid transparent;font-size:11px;color:#c4d6e3}
+.hr b{font-size:15px;color:var(--ink)}.hr small{font-size:10px;color:#8fd8ff}
+.hr.on{background:rgba(111,211,255,.14);border-color:rgba(159,227,255,.45);box-shadow:0 0 14px rgba(111,211,255,.22)}
+.wi{width:24px;height:24px;fill:none;stroke:#dff3ff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wi .y{stroke:#ffd27a}.wi .b{stroke:#6fd3ff}.wi .m{stroke:#ffe3a8}
 </style>
 </head>
 <body>
@@ -777,13 +784,21 @@ $('pbtn').addEventListener('click',()=>{const on=!document.body.classList.contai
 const WMO={0:'Onbewolkt',1:'Vrijwel onbewolkt',2:'Half bewolkt',3:'Bewolkt',45:'Mist',48:'Rijpmist',51:'Lichte motregen',53:'Motregen',55:'Dichte motregen',56:'Ijzel (motregen)',57:'Ijzel',61:'Lichte regen',63:'Regen',65:'Zware regen',66:'Ijzel (regen)',67:'Zware ijzel',71:'Lichte sneeuw',73:'Sneeuw',75:'Zware sneeuw',77:'Sneeuwkorrels',80:'Lichte buien',81:'Buien',82:'Zware buien',85:'Sneeuwbuien',86:'Zware sneeuwbuien',95:'Onweer',96:'Onweer met hagel',99:'Zwaar onweer met hagel'};
 const DIR=d=>['N','NO','O','ZO','Z','ZW','W','NW'][Math.round(((d%360)+360)%360/45)%8];
 let alerts=[],tickerExtra=[],seen=new Set(store.get('radar-seen',[])),firstRun=true;
+// weericoontjes, gelijk aan de startpagina
+const wIcon=(c,day=true)=>{const cl='<path d="M7 15h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 6.5 4.3 4.3 0 0 0 7 15z"/>',full='<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/>';
+  const k=c>=95?'st':[71,73,75,77,85,86].includes(c)?'sn':(c>=51&&c<=67)||(c>=80&&c<=82)?'ra':c===2?'pa':c<=1?'cl':'cd';
+  const g={cl:day?'<g class="y"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></g>':'<path class="m" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    pa:(day?'<g class="y"><circle cx="8" cy="8" r="3"/><path d="M8 2.5v1.2M2.5 8h1.2M4.1 4.1l.9.9M11.9 4.1l-.9.9"/></g>':'<path class="m" d="M12 9A4.5 4.5 0 1 1 6 3.4 3.6 3.6 0 0 0 12 9z"/>')+'<path d="M9 20h8a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 8 14a3 3 0 0 0 1 6z"/>',
+    cd:full,ra:cl+'<path class="b" d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/>',sn:cl+'<path class="b" d="M9 18v3M7.5 19.5h3M15 18v3M13.5 19.5h3"/>',st:cl+'<path class="y" d="M13 15l-2 4h3l-2 4"/>'}[k];
+  return '<svg class="wi" viewBox="0 0 24 24" aria-hidden="true">'+g+'</svg>'};
 async function loadLocal(){
   try{
-    const u=`https://api.open-meteo.com/v1/forecast?latitude=${home.lat}&longitude=${home.lon}&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,relative_humidity_2m&minutely_15=precipitation&forecast_minutely_15=9&hourly=precipitation,cape,lightning_potential,wind_gusts_10m,weather_code&forecast_hours=24&wind_speed_unit=kmh&timezone=auto`;
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${home.lat}&longitude=${home.lon}&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,relative_humidity_2m&minutely_15=precipitation&forecast_minutely_15=9&hourly=precipitation,cape,lightning_potential,wind_gusts_10m,weather_code,temperature_2m,precipitation_probability,is_day&forecast_hours=24&wind_speed_unit=kmh&timezone=auto`;
     const d=await (await fetch(u)).json();if(d.error)throw 0;
     const c=d.current;
     $('now').innerHTML=`<div class="nowt"><b>${nl(c.temperature_2m)}°</b><div>${WMO[c.weather_code]||''}<br>voelt als ${nl(c.apparent_temperature)}°</div></div>
-      <div class="kv"><div><b>${Math.round(c.wind_speed_10m)}</b>km/u ${DIR(c.wind_direction_10m)}</div><div><b>${Math.round(c.wind_gusts_10m)}</b>stoten km/u</div><div><b>${nl(c.precipitation)}</b>mm nu</div></div>`;
+      <div class="kv"><div><b>${Math.round(c.wind_speed_10m)}</b>km/u ${DIR(c.wind_direction_10m)}</div><div><b>${Math.round(c.wind_gusts_10m)}</b>stoten km/u</div><div><b>${nl(c.precipitation)}</b>mm nu</div></div>
+      <div class="hrs">${d.hourly.time.slice(0,7).map((t,i)=>`<div class="hr${i?'':' on'}"><span>${i?hm(new Date(t+'Z').getTime()-d.utc_offset_seconds*1000):'nu'}</span>${wIcon(d.hourly.weather_code[i],d.hourly.is_day[i]!==0)}<b>${Math.round(d.hourly.temperature_2m[i])}°</b><small>${d.hourly.precipitation_probability[i]??'–'}%</small></div>`).join('')}</div>`;
     // regen komende 2 uur
     const mt=d.minutely_15.time.map(t=>new Date(t+'Z').getTime()-d.utc_offset_seconds*1000),mp=d.minutely_15.precipitation;
     let s=mt.findIndex(t=>t>Date.now()-15*60000);if(s<0)s=0;const T=mt.slice(s,s+8),P=mp.slice(s,s+8).map(v=>v??0);

@@ -7,6 +7,7 @@
 //   regen          → regenbalkje voor de komende 2 uur (middel)
 //   compact        → altijd de compacte weergave, ook als het rustig is (middel)
 //   standby        → groot en wit op zwart, voor StandBy naast je bed (klein)
+//   lucht          → oude stijl: achtergrond in de kleur van de lucht (standaard is nachtglas)
 //   52.37,4.89     → vaste plek (breedte,lengte)
 //   Thuis=Lisse; Werk=Leiden   → twee plekken naast elkaar (middel). Eén naam = huidige plek + die plek.
 
@@ -31,6 +32,11 @@ const NIGHT = { clear:["#07122a","#1b3263"], partly:["#0b1730","#24395e"], cloud
   fog:["#1d252b","#3c474e"], rain:["#0f1820","#26343f"], storm:["#090d12","#1e2630"], snow:["#1e2833","#3d4b58"] };
 const GOLD = { dawn:["#3c5b93","#c98fae","#f7c27e"], dusk:["#2a2c66","#b4618a","#f2955a"] };
 const WARN = ["#ff6a2b","#c2410c"];
+// Nachtglas (9 december 2026), zelfde stijl als de startpagina: nachtblauw met een zweem van het moment
+let GLAS = true;
+const GLASS = { day:["#1f3654","#101d31","#08111d"], night:["#131d30","#0a1322","#05090f"], gold:["#46303f","#17223a","#070d16"],
+  rain:["#1a2a3d","#0e1828","#070d16"], storm:["#20232f","#0e1420","#06090e"], snow:["#2a3a52","#121e32","#08101b"] };
+const CYAN = "#9fe3ff", ICE = "#dff3ff";
 const kindOf = c => c>=95?"storm":[71,73,75,77,85,86].includes(c)?"snow":(c>=51&&c<=67)||(c>=80&&c<=82)?"rain":
   (c===45||c===48)?"fog":c===3?"cloudy":c===2?"partly":"clear";
 const nl = v => String(Math.round(v*10)/10).replace(".", ",");
@@ -64,6 +70,7 @@ function parseParam() {
   for (const raw of (args.widgetParameter || "").split(";")) {
     const t = raw.trim(); if (!t) continue;
     const low = t.toLowerCase();
+    if (low === "lucht") { GLAS = false; continue; }
     if (["fiets","regen","compact","standby"].includes(low)) { out.mode = low; continue; }
     if (t.includes("=")) { const [name, val] = t.split("=").map(x => x.trim()); if (name && val) out.places.push({ name, val }); continue; }
     const m = t.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
@@ -203,7 +210,7 @@ function tomorrow(d) {
 const soft = a => new Color("#ffffff", a);
 function txt(stack, s, size, opts = {}) {
   const t = stack.addText(s);
-  t.font = opts.bold ? Font.boldSystemFont(size) : Font.systemFont(size);
+  t.font = opts.serif && GLAS ? (new Font("Georgia", size * 1.1) || Font.boldSystemFont(size)) : opts.bold ? Font.boldSystemFont(size) : Font.systemFont(size);
   t.textColor = opts.color || Color.white();
   t.lineLimit = opts.lines || 1;
   t.minimumScaleFactor = opts.min || 0.7;
@@ -212,7 +219,8 @@ function txt(stack, s, size, opts = {}) {
 function sfImg(stack, name, size, alpha = 1) {
   const sf = SFSymbol.named(name) || SFSymbol.named("cloud.fill"); if (!sf) return null;
   sf.applyFont(Font.systemFont(size));
-  const im = stack.addImage(sf.image); im.imageSize = new Size(size, size); im.tintColor = soft(alpha);
+  const im = stack.addImage(sf.image); im.imageSize = new Size(size, size);
+  im.tintColor = !GLAS ? soft(alpha) : /^sun|sunrise|sunset/.test(name) ? new Color("#ffd27a", alpha) : /^moon/.test(name) ? new Color("#ffe3a8", alpha) : /exclamation/.test(name) ? new Color("#ff9a5c", alpha) : new Color(ICE, alpha);
   return im;
 }
 function pill(stack, text, bg, fg = Color.white(), size = 11) {
@@ -231,7 +239,7 @@ function rainBars(p, w = 300, h = 40) {
   const n = p.length, gap = 4, bw = (w - gap*(n-1))/n, mx = Math.max(2, ...p);
   p.forEach((v, i) => {
     const bh = v < 0.1 ? 3 : Math.max(6, (v/mx)*h);
-    ctx.setFillColor(v < 0.1 ? soft(0.25) : new Color(v >= 4 ? "#a78bfa" : v >= 1 ? "#3b82f6" : "#7cc4ff"));
+    ctx.setFillColor(v < 0.1 ? soft(0.25) : new Color(v >= 4 ? "#a78bfa" : v >= 1 ? (GLAS ? "#4f9fff" : "#3b82f6") : (GLAS ? CYAN : "#7cc4ff")));
     const r = new Path(); r.addRoundedRect(new Rect(i*(bw+gap), h-bh, bw, bh), 2, 2); ctx.addPath(r); ctx.fillPath();
   });
   return ctx.getImage();
@@ -241,6 +249,10 @@ function background(w, d, sig, loc, mode) {
   const c = d.current, day = c.is_day !== 0, kind = kindOf(c.weather_code), severe = sig.some(x => x.lvl === "hi");
   const se = sunPos(loc.lat, loc.lon, new Date());
   const gold = se.el > -5 && se.el < 7 && ["clear","partly","cloudy"].includes(kind) ? (se.ha < 0 ? "dawn" : "dusk") : "";
+  if (GLAS && !severe) {
+    const g = new LinearGradient(); g.colors = GLASS[gold ? "gold" : kind === "storm" ? "storm" : kind === "snow" ? "snow" : kind === "rain" ? "rain" : day ? "day" : "night"].map(x => new Color(x)); g.locations = [0, 0.55, 1];
+    w.backgroundGradient = g; return false;
+  }
   let cols = severe ? WARN : gold ? GOLD[gold] : (day ? GRAD : NIGHT)[kind];
   if (!severe && c.temperature_2m <= 0) cols = cols.map(x => mix(x, "#7fb8ff", 0.22));
   if (!severe && c.temperature_2m >= 28) cols = cols.map(x => mix(x, "#ff8a3d", 0.25));
@@ -255,12 +267,13 @@ function hourRow(w, f, step, withProb) {
   for (let i = 0; i < f.time.length && idx.length < 6; i += step) idx.push(i);
   idx.forEach((i, k) => {
     const col = row.addStack(); col.layoutVertically(); col.size = new Size(44, 0);
+    if (GLAS && i === 0) { col.backgroundColor = new Color(CYAN, 0.14); col.borderColor = new Color(CYAN, 0.45); col.borderWidth = 1; col.cornerRadius = 10; col.setPadding(3, 0, 3, 0); }
     const a = col.addStack(); a.addSpacer(); txt(a, i === 0 ? "Nu" : hm(f.time[i]), 11, { color: soft(0.8) }); a.addSpacer();
     col.addSpacer(2);
     const b = col.addStack(); b.addSpacer(); sfImg(b, HSYM(f, i), 18); b.addSpacer();
     col.addSpacer(2);
     const t = col.addStack(); t.addSpacer(); txt(t, `${Math.round(f.temperature_2m[i])}°`, 13, { bold: true }); t.addSpacer();
-    if (withProb) { const p = col.addStack(); p.addSpacer(); txt(p, `${f.precipitation_probability[i] ?? 0}%`, 10, { color: new Color("#bfe3ff") }); p.addSpacer(); }
+    if (withProb) { const p = col.addStack(); p.addSpacer(); txt(p, `${f.precipitation_probability[i] ?? 0}%`, 10, { color: new Color(GLAS ? "#8fd8ff" : "#bfe3ff") }); p.addSpacer(); }
     if (k < idx.length - 1) row.addSpacer();
   });
 }
@@ -281,7 +294,7 @@ function viewSmall(w, d, f, sig, loc, severe) {
   top.addSpacer(); sfImg(top, topIcon(d, severe), 22);
   w.addSpacer(2);
   const tr = w.addStack(); tr.bottomAlignContent();
-  txt(tr, `${Math.round(c.temperature_2m)}°`, 34, { bold: true }); tr.addSpacer(6);
+  txt(tr, `${Math.round(c.temperature_2m)}°`, 34, { bold: true, serif: true }); tr.addSpacer(6);
   txt(tr, `voelt ${Math.round(c.apparent_temperature)}°`, 11, { color: soft(0.85) });
   w.addSpacer(4);
   const pt = ptype(f);
@@ -304,7 +317,7 @@ function viewMediumCompact(w, d, f, sig, loc, severe) {
   const L = top.addStack(); L.layoutVertically();
   const tr = L.addStack(); tr.centerAlignContent();
   sfImg(tr, topIcon(d, severe), 30); tr.addSpacer(8);
-  txt(tr, `${Math.round(c.temperature_2m)}°`, 34, { bold: true, min: 0.6 });
+  txt(tr, `${Math.round(c.temperature_2m)}°`, 34, { bold: true, serif: true, min: 0.6 });
   L.addSpacer(2);
   txt(L, sig.length ? sig[0].short : ptype(f) || (WMO[c.weather_code] || ""), 14, { bold: true, min: 0.55 });
   txt(L, `${loc.name ? loc.name + " · " : ""}Voelt als ${Math.round(c.apparent_temperature)}°`, 12, { color: soft(0.85), min: 0.55 });
@@ -328,7 +341,7 @@ function viewMediumCalm(w, d, f, loc) {
   top.addSpacer(); sfImg(top, topIcon(d, false), 28);
   w.addSpacer(4);
   const mid = w.addStack(); mid.centerAlignContent();
-  txt(mid, `${Math.round(c.temperature_2m)}°`, 48, { bold: true }); mid.addSpacer(12);
+  txt(mid, `${Math.round(c.temperature_2m)}°`, 48, { bold: true, serif: true }); mid.addSpacer(12);
   const sm = mid.addStack(); sm.layoutVertically();
   txt(sm, calmSentence(d, f), 15, { bold: true, lines: 2, min: 0.6 });
   const uv = uvInfo(d, f, c.is_day !== 0); if (uv) { sm.addSpacer(3); pill(sm, uv, "#7a3d00"); }
@@ -392,16 +405,16 @@ async function viewMediumTwo(w, P, here0) {
   }
   const main = panels.find(p => !p.err);
   if (main) background(w, main.d, panels.flatMap(p => p.sig || []), main.loc, "");
-  else w.backgroundColor = new Color("#0f3b47");
+  else w.backgroundColor = new Color("#0e1828");
   w.url = APP_URL + "#now";
   const row = w.addStack();
   panels.forEach((p, k) => {
-    const box = row.addStack(); box.layoutVertically(); box.backgroundColor = new Color("#000000", 0.18); box.cornerRadius = 14; box.setPadding(8, 10, 8, 10); box.size = new Size(150, 130);
+    const box = row.addStack(); box.layoutVertically(); box.backgroundColor = GLAS ? new Color("#ffffff", 0.06) : new Color("#000000", 0.18); if (GLAS) { box.borderColor = new Color("#ffffff", 0.12); box.borderWidth = 1; } box.cornerRadius = 14; box.setPadding(8, 10, 8, 10); box.size = new Size(150, 130);
     txt(box, p.name, 13, { bold: true, min: 0.6 });
     if (p.err) { txt(box, "Plaats niet gevonden", 11, { color: soft(0.8), lines: 2 }); }
     else {
       box.addSpacer(4);
-      const tr = box.addStack(); tr.centerAlignContent(); txt(tr, `${Math.round(p.d.current.temperature_2m)}°`, 32, { bold: true }); tr.addSpacer(); sfImg(tr, topIcon(p.d, false), 22);
+      const tr = box.addStack(); tr.centerAlignContent(); txt(tr, `${Math.round(p.d.current.temperature_2m)}°`, 32, { bold: true, serif: true }); tr.addSpacer(); sfImg(tr, topIcon(p.d, false), 22);
       box.addSpacer(2);
       txt(box, `${SHORT(p.d.current.weather_code, p.d.current.is_day === 0)} · voelt ${Math.round(p.d.current.apparent_temperature)}°`, 11, { color: soft(0.9), min: 0.6 });
       box.addSpacer();
@@ -419,7 +432,7 @@ function viewLarge(w, d, f, sig, loc, severe) {
   txt(L, loc.name || "Mijn locatie", 15, { bold: true }); txt(L, WMO[c.weather_code] || "", 13, { color: soft(0.88) });
   top.addSpacer(); sfImg(top, topIcon(d, severe), 32);
   const tr = head.addStack(); tr.bottomAlignContent();
-  txt(tr, `${Math.round(c.temperature_2m)}°`, 46, { bold: true }); tr.addSpacer(10);
+  txt(tr, `${Math.round(c.temperature_2m)}°`, 46, { bold: true, serif: true }); tr.addSpacer(10);
   const fs = tr.addStack(); fs.layoutVertically();
   txt(fs, `Voelt als ${Math.round(c.apparent_temperature)}°`, 14, { color: soft(0.92) });
   const yIdx = f.i0 - 24;
@@ -504,7 +517,7 @@ async function build() {
   let d;
   try { d = await getWeather(loc); }
   catch (e) {
-    w.backgroundColor = new Color("#0f3b47");
+    w.backgroundColor = new Color("#0e1828");
     txt(w, "Weer & Alarm", 14, { bold: true }); w.addSpacer(6);
     txt(w, "Geen verbinding. Probeer het later opnieuw.", 12, { lines: 3 });
     return w;
