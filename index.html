@@ -353,6 +353,7 @@ iframe{background:rgba(255,255,255,.04)}
 .hot small{display:block;font:500 14px/1.4 Archivo,sans-serif;color:var(--muted);text-shadow:none;margin-top:8px}
 .hrg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:16px;text-align:center;font-size:12px;color:var(--muted)}
 .hrg svg{width:100%;max-width:84px;height:auto;display:block;margin:0 auto 4px}
+.hrg>div{min-width:0;line-height:1.25;overflow-wrap:anywhere}
 /* satellietkaart (9 december): foto schuin in 3D, randen vloeien weg in het donker; labels staan er rechtop boven */
 .hostage{position:relative;height:clamp(300px,50vw,470px);perspective:1100px;overflow:hidden;border-radius:16px}
 .hoplane{position:absolute;left:50%;top:50%;width:1024px;height:1280px;--s:scale(.45);transform:translate(-50%,-50%) var(--s) rotateX(52deg) rotateZ(-8deg);-webkit-mask-image:radial-gradient(ellipse 52% 48% at 48% 52%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 52% 48% at 48% 52%,#000 62%,transparent 100%)}
@@ -374,7 +375,7 @@ iframe{background:rgba(255,255,255,.04)}
 .hmode button{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#cfe3ee;padding:4px 10px;border-radius:14px;font:600 12px Archivo,sans-serif;cursor:pointer}
 .hmode button[aria-pressed=true]{background:#9fe3ff;border-color:#9fe3ff;color:#061420}
 .hcred{display:block;text-align:right;font-size:10.5px;color:#7f97a8;margin:2px 6px 0}
-@media(max-width:620px){.hl b span{display:none}.hl b{font-size:14px;padding:2px 7px}.hostage{height:min(100vw,470px)}}
+@media(max-width:620px){.hl b span{display:none}.hl.open b span{display:inline}.hl.open b{background:rgba(20,70,90,.95);border-color:#9fe3ff}.hl b{font-size:14px;padding:2px 7px}.hostage{height:min(100vw,470px)}}
 .hk{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(40px,1fr) auto;align-items:center;gap:8px;font-size:13px;margin-bottom:10px}
 .hk i{font:600 12px Rajdhani,sans-serif;font-style:normal;color:var(--glow)}
 .hk em{height:4px;border-radius:2px;background:rgba(127,232,255,.12);position:relative}.hk em span{position:absolute;inset:0 auto 0 0;border-radius:2px;background:linear-gradient(90deg,rgba(127,232,255,.3),var(--glow));box-shadow:0 0 8px rgba(127,232,255,.5)}
@@ -1232,7 +1233,7 @@ function holoDraw(){
   $('hoanc').innerHTML=C.map(c=>{const[x,y]=hoXY(c.la,c.lo);return`<i style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"></i>`}).join('');
   const sr=stg.getBoundingClientRect(),AN=$('hoanc').children;
   $('holabs').innerHTML=C.map((c,i)=>{const r=AN[i].getBoundingClientRect();
-    return `<div class="hl${c.me?' me':''}${c.w?' wet':''}" style="left:${(r.left-sr.left).toFixed(1)}px;top:${(r.top-sr.top).toFixed(1)}px;--hh:${c.hh}px;z-index:${c.me?999:Math.max(1,Math.round(r.top-sr.top))}"${c.me?' title="Jouw plek"':` data-c="${i}" tabindex="0" role="button" aria-label="Maak ${esc(c.n)} je plek"`}><b><span>${esc(c.n)}</span>${Math.round(c.v)}°</b><i></i></div>`}).join('');
+    return `<div class="hl${c.me?' me':''}${c.w?' wet':''}${i===hoOpen?' open':''}" style="left:${(r.left-sr.left).toFixed(1)}px;top:${(r.top-sr.top).toFixed(1)}px;--hh:${c.hh}px;z-index:${i===hoOpen?1000:c.me?999:Math.max(1,Math.round(r.top-sr.top))}"${c.me?' title="Jouw plek"':` data-c="${i}" tabindex="0" role="button" aria-label="Maak ${esc(c.n)} je plek"`}><b><span>${esc(c.n)}</span>${Math.round(c.v)}°</b><i></i></div>`}).join('');
   // labels die elkaar raken: het achterste (noordelijke) paaltje omhoog tot het vrij staat
   const L=[...$('holabs').children].sort((a,b)=>b.offsetTop-a.offsetTop),done=[];
   L.forEach(el=>{const b=el.firstElementChild;for(let n=0;n<8;n++){const r=b.getBoundingClientRect(),hit=done.find(q=>r.left<q.right+3&&r.right>q.left-3&&r.top<q.bottom+3&&r.bottom>q.top-3);if(!hit)break;
@@ -1241,11 +1242,11 @@ function holoDraw(){
   const m=C.find(c=>c.me),ring=(p,col,v,n,lab)=>`<div><svg viewBox="0 0 80 80" role="img" aria-label="${lab}"><circle cx="40" cy="40" r="34" fill="none" stroke="rgba(127,232,255,.12)" stroke-width="6"/><circle cx="40" cy="40" r="26" fill="none" stroke="rgba(127,232,255,.18)" stroke-dasharray="2 4"/><circle cx="40" cy="40" r="34" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(Math.min(100,p)*2.136).toFixed(1)} 214" transform="rotate(-90 40 40)" style="filter:drop-shadow(0 0 4px ${col})"/><text x="40" y="46" text-anchor="middle" font-family="Rajdhani,Archivo,sans-serif" font-weight="700" font-size="18" fill="#f2fdff">${v}</text></svg>${n}</div>`;
   $('hot').innerHTML=`${Math.round(me.temperature_2m)}°<small>${esc(st.n)} · ${wmo(me.weather_code)}</small>`;
   $('hrg').innerHTML=ring(me.relative_humidity_2m,'#7fe8ff',me.relative_humidity_2m+'%','vocht','Luchtvochtigheid '+me.relative_humidity_2m+' procent')+
-    ring(me.cloud_cover,'#4f9fff',me.cloud_cover+'%','bewolking','Bewolking '+me.cloud_cover+' procent')+
+    ring(me.cloud_cover,'#4f9fff',me.cloud_cover+'%','wolken','Bewolking '+me.cloud_cover+' procent')+
     ring(me.wind_gusts_10m,'#ff9a5c',Math.round(me.wind_gusts_10m),'stoten km/u','Windstoten '+Math.round(me.wind_gusts_10m)+' kilometer per uur');
   const R=C.slice().sort((a,b)=>b.v-a.v),mx=Math.max(15,...R.map(c=>c.v)),mn=Math.min(0,...R.map(c=>c.v));
   $('horank').innerHTML=R.map((c,i)=>`<div class="hk${c.me?' me':''}"${c.me?'':` data-c="${C.indexOf(c)}" tabindex="0" role="button" title="Maak ${esc(c.n)} je plek"`}><i>NR ${i+1}</i><span>${esc(c.n)}</span><em><span style="width:${Math.max(4,Math.round((c.v-mn)/(mx-mn)*100))}%"></span></em><b>${nl(c.v)}°</b></div>`).join('');
-  $('hosrc').textContent='Open-Meteo · '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(m?'':' · thuisbasis buiten Nederland')+' · tik op een stad om hem je plek te maken';
+  $('hosrc').textContent='Open-Meteo · '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(m?'':' · thuisbasis buiten Nederland')+(hoNarrow()?' · tik op een stad voor de naam, nog eens om hem je plek te maken':' · tik op een stad om hem je plek te maken');
 }
 new ResizeObserver(()=>holoDraw()).observe($('hostage'));
 // tijdschuif: 0 = nu, 1..12 = komende uren; afspelen loopt elk uur langs
@@ -1256,7 +1257,12 @@ $('hoh').addEventListener('input',e=>{hoStop();hoSet(+e.target.value)});
 $('hoplay').addEventListener('click',()=>{if(hoTimer){hoStop();return}if(+$('hoh').value>=12)hoSet(0);$('hoplay').setAttribute('aria-pressed','true');
   hoTimer=setInterval(()=>{const k=+$('hoh').value+1;if(k>12){hoStop();return}hoSet(k)},900)});
 // stad op de holo-kaart of in de ranglijst kiezen = die stad wordt je plek
+// op de telefoon staan op de kaart alleen graden: eerste tik toont de stadsnaam, tweede tik maakt hem je plek
+let hoOpen=-1;const hoNarrow=()=>matchMedia('(max-width:620px)').matches;
+$('hostage').addEventListener('click',e=>{if(hoOpen>=0&&!e.target.closest('[data-c]')){hoOpen=-1;holoDraw()}});
 function holoPick(e){const el=e.target.closest('[data-c]');if(!el||!HO)return;if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();
+  if(e.type==='click'&&el.closest('#holabs')&&hoNarrow()&&hoOpen!==+el.dataset.c){hoOpen=+el.dataset.c;holoDraw();return}
+  hoOpen=-1;
   const c=HO.C[+el.dataset.c];if(!c)return;st={...st,n:c.n,lat:c.la,lon:c.lo,f1:null};go();scrollTo({top:0,behavior:'smooth'})}
 ['click','keydown'].forEach(t=>{$('holabs').addEventListener(t,holoPick);$('horank').addEventListener(t,holoPick)});
 
