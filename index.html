@@ -66,6 +66,13 @@ header:has(.opts[open]){overflow:visible}
 .zeb p{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
 #xtra.short .x2{display:none!important}
 .xmore{margin:2px 0 4px 30px;border:1px solid var(--line);background:var(--tile);color:var(--ink);padding:4px 12px;border-radius:14px;font:600 12px Archivo,sans-serif;cursor:pointer}
+.snapbar{max-width:1240px;margin:8px auto 0;padding:7px 14px;border-radius:12px;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.4);color:#ffe3a3;font-size:13px}
+.snapbar.off{background:rgba(255,93,93,.12);border-color:rgba(255,93,93,.45);color:#ffb3b3}
+.cardsel{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;max-height:260px;overflow:auto}
+.cardsel legend{font-size:12px;color:var(--muted);padding:0 4px}.cardsel label{display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.off{display:none!important}
+.cardsel input[type=checkbox]{width:16px;height:16px;min-width:0;min-height:0;padding:0;margin:0;flex:none;accent-color:#7fe8ff;appearance:auto;-webkit-appearance:checkbox;border:0;background:none;box-shadow:none}
+@media(min-width:601px){.optp{left:auto;right:0}}
 .plan{grid-column:span 12}.klim{grid-column:span 12}
 .kls{display:flex;height:96px;border-radius:10px;overflow:hidden}.kls i{flex:1;display:block;min-width:0}.kls i:hover{outline:2px solid #fff;outline-offset:-2px}
 .klx{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--muted)}.klx b{color:var(--ink)}.plc{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
@@ -451,12 +458,14 @@ iframe{background:rgba(255,255,255,.04)}
           <input id="lon" inputmode="decimal" aria-label="Lengtegraad" placeholder="Lengte">
           <button class="go" id="setc" type="button">Gebruik</button>
         </div>
+        <fieldset class="cardsel" id="cardsel"><legend>Kaarten tonen</legend></fieldset>
       </div>
     </details>
     <div id="qres" class="qres" hidden></div>
   </div>
 </div></header>
 <div id="alerts" class="alerts" role="alert" hidden></div>
+<div id="snapbar" class="snapbar" role="status" hidden></div>
 <div class="wrap ttl">
   <div><p class="dt"><span id="dt"></span> · <span class="upd" id="upd"></span></p><h1 id="pn2">Weer &amp; Alarm</h1></div>
   <div class="ctrl pl"><div class="ctrl" id="places"></div><button id="geo" type="button">Mijn locatie</button><button id="fav" type="button">Bewaar plek</button></div>
@@ -506,7 +515,7 @@ iframe{background:rgba(255,255,255,.04)}
       <div class="hor"><h3 id="hoth">STEDEN NU</h3><div id="horank"><p>Laden…</p></div></div>
     </div>
   </section>
-  <section class="card air">
+  <section class="card air" id="lucht">
     <h2>UV, luchtkwaliteit en pollen<small id="airsrc">Open-Meteo</small></h2>
     <div class="ag" id="ag"><p>Laden…</p></div>
     <p class="note">Pollen zijn alleen beschikbaar voor Europa, en alleen in het seizoen dat ze vliegen.</p>
@@ -1296,6 +1305,9 @@ async function strand(){
 
 document.addEventListener('click',e=>{const b=e.target.closest('#xmore');if(!b)return;const x=$('xtra'),sh=!x.classList.toggle('short');
   try{localStorage.setItem('wa-xmore',sh?'1':'0')}catch(_){}b.setAttribute('aria-expanded',String(sh));b.textContent=sh?'Minder':'Meer: zon, sterren, vroeger'});
+/* ---------- Pas laden als de kaart in beeld komt (scheelt data en tijd op de telefoon); verborgen kaarten laden niet ---------- */
+const LZ=new Map(),lzo='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const f=LZ.get(e.target);if(f){LZ.delete(e.target);lzo.unobserve(e.target);f()}}),{rootMargin:'500px 0px'}):null;
+function lazy(id,fn){const el=$(id);if(!el||!lzo){fn();return}LZ.set(el,fn);lzo.unobserve(el);lzo.observe(el)}
 /* ---------- UV, lucht, pollen ---------- */
 async function air(){
   const P=[['grass_pollen','Graspollen',[10,50,200]],['birch_pollen','Berkenpollen',[10,100,500]],['alder_pollen','Elzenpollen',[10,100,500]],['mugwort_pollen','Bijvoet',[10,50,200]],['olive_pollen','Olijf',[10,100,500]],['ragweed_pollen','Ambrosia',[5,20,100]]];
@@ -1492,8 +1504,8 @@ function holoPick(e){const el=e.target.closest('[data-c]');if(!el||!HO)return;if
   const c=HO.C[+el.dataset.c];if(!c)return;st={...st,n:c.n,lat:c.la,lon:c.lo,f1:null};go();scrollTo({top:0,behavior:'smooth'})}
 ['click','keydown'].forEach(t=>{$('holabs').addEventListener(t,holoPick);$('horank').addEventListener(t,holoPick)});
 
-function all(){holo();weather();gdacs();quakes();hurricanes();raceWeekend();week();planner();strand();klimaat();air();world();$('dt').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('upd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
-function go(){save();head();maps();holo();weather();drawMap();gLoad();raceWeekend();week();planner();strand();klimaat();air();hurricanes()}
+function all(){holo();weather();gdacs();quakes();hurricanes();raceWeekend();week();lazy('planner',planner);lazy('strand',strand);lazy('klimaat',klimaat);lazy('lucht',air);world();$('dt').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('upd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
+function go(){save();head();maps();holo();weather();drawMap();gLoad();raceWeekend();week();lazy('planner',planner);lazy('strand',strand);lazy('klimaat',klimaat);lazy('lucht',air);hurricanes()}
 
 $('places').addEventListener('click',e=>{
   const v=e.target.closest('[data-v]'),x=e.target.closest('[data-x]');
@@ -1511,6 +1523,22 @@ $('tile').addEventListener('change',()=>{st.tile=+$('tile').value;save();ALLM.fo
 // instellingenmenu sluit bij klik ernaast, Escape, "Gebruik" en "Indeling"
 document.addEventListener('click',e=>{const o=$('opts');if(o.open&&(!o.contains(e.target)||e.target.closest('#setc,#edit')))o.open=false});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('opts').open){$('opts').open=false;$('opts').querySelector('summary').focus()}});
+/* ---------- Laatste gegevens bewaren: bij openen meteen de vorige stand tonen (ook zonder internet), daarna verversen ---------- */
+const SNAPS=['now','hrs','ch','wk','hot','hrg','horank','plb','plg','pll','zeb','kls','klx','ag'];
+function snapSave(){try{if(!$('now').querySelector('.temp')||$('now').querySelector('.err'))return;const h={};
+  SNAPS.forEach(id=>{const e=$(id);if(e&&!SNAP.on.has(id)&&e.textContent.trim()!=='Laden…'&&e.innerHTML.length<150000)h[id]=e.innerHTML});
+  localStorage.setItem('wa-snap',JSON.stringify({k:st.lat+','+st.lon,t:Date.now(),h}))}catch(e){}}
+const SNAP={on:new Set(),t:0,h:{}};
+(function snapLoad(){let o=null;try{o=JSON.parse(localStorage.getItem('wa-snap'))}catch(e){}
+  if(!o||o.k!==st.lat+','+st.lon||Date.now()-o.t>48*36e5)return;SNAP.t=o.t;SNAP.h=o.h;
+  const tm=new Date(o.t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}),dg=new Date(o.t).toDateString()===new Date().toDateString()?'':' ('+new Date(o.t).toLocaleDateString('nl-NL',{weekday:'long'})+')';
+  const bar=$('snapbar'),say=off=>{bar.hidden=false;bar.classList.toggle('off',off);bar.textContent=off?'Geen verbinding: dit zijn de gegevens van '+tm+dg+'.':'Gegevens van '+tm+dg+', nieuwe worden geladen…'};
+  Object.entries(o.h).forEach(([id,html])=>{const e=$(id);if(!e)return;e.innerHTML=html;SNAP.on.add(id);
+    // zodra er nieuwe inhoud komt: klaar; komt er een foutmelding, dan de bewaarde stand terugzetten
+    new MutationObserver((m,ob)=>{if(e.querySelector('.err')&&SNAP.h[id]){ob.disconnect();e.innerHTML=SNAP.h[id];say(true);return}
+      ob.disconnect();SNAP.on.delete(id);if(id==='now'){bar.hidden=true}}).observe(e,{childList:true})});
+  say(navigator.onLine===false)})();
+addEventListener('pagehide',snapSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)snapSave()});setInterval(snapSave,60000);
 sndBtn();head();maps();
 needL().catch(()=>{}).finally(()=>{all();gLoad();setInterval(all,600000);setInterval(gLoad,1800000)});
 }</script>
@@ -1567,6 +1595,21 @@ document.getElementById('edit').addEventListener('click',()=>{setEdit(!document.
 document.getElementById('eddone').addEventListener('click',()=>setEdit(false));
 document.getElementById('edreset').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}
   const by=Object.fromEntries(cards.map(c=>[c.dataset.k,c]));cards.forEach(c=>{apply(c,0,0);grid.appendChild(c)});cards.forEach(label);kick()});
+// ---------- Kaarten tonen of verbergen (Instellingen) ----------
+const HIDE=(()=>{try{return JSON.parse(localStorage.getItem('wa-hide'))||[]}catch(e){return []}})();
+const ttl=c=>{const h=c.querySelector('h2');if(!h)return c.dataset.k;const t=[...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim()||(h.querySelector('span')||{}).textContent||'';return t.trim()||c.dataset.k};
+cards.forEach(c=>c.classList.toggle('off',HIDE.includes(c.dataset.k)));
+const cs=document.getElementById('cardsel');
+if(cs){cs.insertAdjacentHTML('beforeend',cards.map(c=>`<label><input type="checkbox" data-ck="${c.dataset.k}"${HIDE.includes(c.dataset.k)?'':' checked'}>${ttl(c).replace(/[<>&]/g,'')}</label>`).join(''));
+  cs.addEventListener('change',e=>{const b=e.target.closest('[data-ck]');if(!b)return;const c=cards.find(x=>x.dataset.k===b.dataset.ck);if(!c)return;
+    c.classList.toggle('off',!b.checked);const H=cards.filter(x=>x.classList.contains('off')).map(x=>x.dataset.k);try{localStorage.setItem('wa-hide',JSON.stringify(H))}catch(_){}kick()})}
+// ---------- Niet verspringen tijdens het laden (Safari houdt de leesplek niet vast): vorige hoogte per kaart vasthouden tot alles binnen is ----------
+const HK='wa-heights';
+try{const HH=JSON.parse(localStorage.getItem(HK))||{};cards.forEach(c=>{const v=HH[c.dataset.k];if(v&&!c.dataset.h)c.style.minHeight=v+'px'})}catch(e){}
+const freeH=()=>cards.forEach(c=>c.style.minHeight='');
+addEventListener('load',()=>setTimeout(freeH,5000));setTimeout(freeH,15000);
+const saveH=()=>{try{const o={};cards.forEach(c=>{if(!c.classList.contains('off')&&!c.style.minHeight&&c.offsetHeight>60)o[c.dataset.k]=Math.round(c.offsetHeight)});if(Object.keys(o).length)localStorage.setItem(HK,JSON.stringify(o))}catch(e){}};
+addEventListener('pagehide',saveH);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveH()});setInterval(saveH,60000);
 }</script>
 <script>{
 /* ---------- links vanuit de widget: #now, #uur, #buien, #kaart ---------- */
