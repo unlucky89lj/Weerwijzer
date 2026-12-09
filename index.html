@@ -57,6 +57,8 @@ header:has(.opts[open]){overflow:visible}
 .week,.air{grid-column:span 12}
 .say{width:30px;height:30px;border-radius:50%;border:1px solid rgba(127,232,255,.45);background:rgba(127,232,255,.1);color:#dff8ff;display:inline-grid;place-items:center;cursor:pointer;padding:0;margin-left:8px;vertical-align:middle}
 .say svg{width:16px;height:16px;fill:currentColor}.say[aria-pressed=true]{background:#9fe3ff;color:#061420;animation:saypulse 1.4s infinite}@keyframes saypulse{50%{box-shadow:0 0 0 7px rgba(159,227,255,.18)}}
+.tl{padding:1px 7px;border-radius:8px;font-size:12px}.tl.t0{background:rgba(95,224,160,.18);color:#8ff0bf}.tl.t1{background:rgba(255,209,102,.2);color:#ffd166}.tl.t2{background:rgba(255,154,92,.22);color:#ffb38f}.tl.t3{background:rgba(255,93,93,.25);color:#ff9a9a}
+.tbar{display:block;width:100%;max-width:240px;height:18px;margin-top:4px}
 .plan{grid-column:span 12}.klim{grid-column:span 12}
 .kls{display:flex;height:96px;border-radius:10px;overflow:hidden}.kls i{flex:1;display:block;min-width:0}.kls i:hover{outline:2px solid #fff;outline-offset:-2px}
 .klx{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--muted)}.klx b{color:var(--ink)}.plc{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
@@ -825,8 +827,9 @@ async function extras(c,h,m){
   x.innerHTML=(pt?row(PI[pt[0]],'<b>'+pt[1]+'</b>','ptype'):'')+row(I.rain,rainLine(c,h,m))+row(I.cl,clothes(c.apparent_temperature,c.wind_gusts_10m,rainSoon))+
     row(I.bike,`Fietsweer nu <b class="bs ${sCls(nowS)}">${nowS}/10</b>`+(best&&best.s>nowS?` · beste moment ${hm(best.t)} (${best.s}/10)`:''))+
     row(I.run,`Loopweer nu <b class="bs ${sCls(nowR)}">${nowR}/10</b>`+(rWhy&&nowR<7?` (${rWhy})`:'')+(rBest&&rBest.s>nowR?` · beste moment ${hm(rBest.t)} (${rBest.s}/10)`:''))+
-    `<div class="xr" id="sunset" hidden></div><div class="xr" id="nightx" hidden></div><div class="xr" id="hist" hidden></div>`+
+    `<div class="xr" id="thund" hidden></div><div class="xr" id="sunset" hidden></div><div class="xr" id="nightx" hidden></div><div class="xr" id="hist" hidden></div>`+
     `<div class="xr" id="sunmoon">${'<span class="xi" aria-hidden="true">'+I.sun+'</span>'}<span>Zon en maan laden…</span></div>`+(window.POLH||'');
+  thunder().catch(()=>{});
   // noorderlicht: Kp-verwachting van NOAA (los, mag mislukken)
   const kpP=fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r=>r.ok?r.json():null).catch(()=>null);
   try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&hourly=temperature_2m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,is_day&daily=sunrise,sunset,daylight_duration,temperature_2m_max&past_days=1&forecast_days=2&timezone=auto`);
@@ -1233,6 +1236,17 @@ function sayDay(){const b=$('say'),S=window.speechSynthesis;if(!S){alert('Voorle
   u.voice=V.find(v=>/google|natural|online/i.test(v.name))||V[0]||null;u.rate=1.02;
   u.onend=u.onerror=()=>b.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');S.cancel();S.speak(u)}
 $('say').addEventListener('click',sayDay);try{speechSynthesis.getVoices()}catch(e){}
+
+
+/* ---------- Onweermeter: kans op onweer per uur, komende 24 uur (CAPE, bliksempotentieel en onweer-code van het model) ---------- */
+async function thunder(){const e=$('thund');if(!e)return;
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&hourly=cape,lightning_potential,weather_code,precipitation_probability&forecast_hours=24&timezone=auto`);if(!r.ok)return;const h=(await r.json()).hourly;
+  const R=h.time.map((t,i)=>{const c=h.cape[i]||0,pp=(h.precipitation_probability[i]??30)/100,lp=h.lightning_potential?.[i]||0,code=h.weather_code[i];
+    const base=c<200?0:c<500?10:c<1000?25:c<2000?45:65;return Math.round(Math.min(95,Math.max(code>=95?85:0,base*Math.sqrt(pp)+(lp>0?25:0))))});
+  const mx=Math.max(...R),k=R.indexOf(mx),at=h.time[k].slice(11,16),lv=mx<15?0:mx<35?1:mx<60?2:3,LV=['geen kans','kleine kans','matige kans','grote kans'];
+  const bars=R.map((v,i)=>`<rect x="${i*5}" y="${18-Math.max(1.5,v/100*18)}" width="4" height="${Math.max(1.5,v/100*18)}" rx="1" fill="${v<15?'rgba(159,227,255,.35)':v<35?'#ffd166':v<60?'#ff9a5c':'#ff5d5d'}"><title>${h.time[i].slice(11,16)}: ${v}%</title></rect>`).join('');
+  e.innerHTML=`<span class="xi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 8-12h-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span>Onweer komende 24 uur: <b class="tl t${lv}">${LV[lv]}</b>${lv?` · tot ${mx}% rond ${at}`:''}${lv?`<svg class="tbar" viewBox="0 0 120 18" role="img" aria-label="Kans op onweer per uur">${bars}</svg>`:''}</span>`;e.hidden=false;
+  if(R.slice(0,3).some(v=>v>=50))notify(['Onweer verwacht rond '+at+' in '+st.n])}
 
 /* ---------- UV, lucht, pollen ---------- */
 async function air(){
