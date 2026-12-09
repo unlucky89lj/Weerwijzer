@@ -242,6 +242,15 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
 .ticks button.fc{background:repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 4px,rgba(111,211,255,.18) 4px 8px)}
 .ticks button.on{background:#9fe3ff;box-shadow:0 0 12px rgba(111,211,255,.6)}
 @media(max-width:820px){.panel{border-radius:22px 22px 0 0;border-top-color:rgba(255,255,255,.14)}}
+/* thuisbasis-lichtstraal en ringen in holo-stijl (9 december) */
+.hbeam{position:relative;width:40px;height:90px}
+.hbeam::before{content:"";position:absolute;left:50%;bottom:0;width:26px;height:12px;margin-left:-13px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,170,110,.95),rgba(255,106,43,.4) 60%,transparent)}
+.hbeam i{position:absolute;left:50%;bottom:6px;width:4px;height:78px;margin-left:-2px;border-radius:2px;background:linear-gradient(0deg,#ffc79e,rgba(255,106,43,.8) 35%,rgba(255,106,43,0));box-shadow:0 0 10px rgba(255,120,60,.55)}
+.hbeam b{position:absolute;left:50%;bottom:0;width:30px;height:12px;margin-left:-15px;border-radius:50%;border:1.5px solid rgba(255,140,70,.9);animation:hpulse 2.4s ease-out infinite}
+@keyframes hpulse{from{transform:scale(.4);opacity:1}to{transform:scale(2.2);opacity:0}}
+.tilt .hbeam i{height:84px}
+.ringlab{color:#bff0ff;text-shadow:0 0 6px rgba(111,211,255,.8),0 0 3px #000,0 0 3px #000}
+@media(prefers-reduced-motion:reduce){.hbeam b{animation:none;opacity:.6}}
 </style>
 </head>
 <body>
@@ -391,9 +400,13 @@ setBase();
 let homeLayer=L.layerGroup().addTo(map);
 function drawHome(){
   homeLayer.clearLayers();
-  L.marker([home.lat,home.lon],{icon:L.divIcon({className:'',html:'<div class="homepin"></div>',iconSize:[16,16],iconAnchor:[8,8]}),keyboard:false,title:home.n}).addTo(homeLayer);
-  if(opt.ring)[10,25,50,100].forEach(r=>{L.circle([home.lat,home.lon],{radius:r*1000,color:'#9fd6e2',weight:1,opacity:.55,fill:false,dashArray:r===100?'':'4 6',interactive:false}).addTo(homeLayer);
-    L.marker([home.lat+r/111.2,home.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:`<span class="ringlab">${r} km</span>`,iconSize:[40,12],iconAnchor:[20,14]})}).addTo(homeLayer)});
+  // thuisbasis als lichtstraal, zoals op de holo-kaart van de startpagina (ankerpunt = voet van de straal)
+  L.marker([home.lat,home.lon],{icon:L.divIcon({className:'',html:'<div class="hbeam"><i></i><b></b></div>',iconSize:[40,90],iconAnchor:[20,84]}),keyboard:false,title:home.n,zIndexOffset:1000}).addTo(homeLayer);
+  // ringen met gloed: brede zachte lijn onder een dunne heldere lijn (geen SVG-filter, licht voor de telefoon)
+  if(opt.ring)[10,25,50,100].forEach(r=>{L.circle([home.lat,home.lon],{radius:r*1000,color:'#7fe8ff',weight:7,opacity:.09,fill:false,interactive:false}).addTo(homeLayer);
+    L.circle([home.lat,home.lon],{radius:r*1000,color:'#9fe3ff',weight:r===100?1.4:1.1,opacity:.8,fill:false,dashArray:r===100?'':'4 6',interactive:false}).addTo(homeLayer);
+    // labels aan de zuidkant, want de lichtstraal staat naar boven
+    L.marker([home.lat-r/111.2,home.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:`<span class="ringlab">${r} km</span>`,iconSize:[40,12],iconAnchor:[20,-2]})}).addTo(homeLayer)});
   $('tRing').setAttribute('aria-pressed',opt.ring);
   $('homeBtn').textContent=home.n;$('hname').textContent=home.n;
 }
