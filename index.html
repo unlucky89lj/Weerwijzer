@@ -55,6 +55,8 @@ header:has(.opts[open]){overflow:visible}
 .alerts .alg{font-size:13px;font-weight:600;text-decoration:underline;opacity:.85}
 .alerts .al::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#1a0a02;margin-right:8px;vertical-align:2px}
 .week,.air{grid-column:span 12}
+.say{width:30px;height:30px;border-radius:50%;border:1px solid rgba(127,232,255,.45);background:rgba(127,232,255,.1);color:#dff8ff;display:inline-grid;place-items:center;cursor:pointer;padding:0;margin-left:8px;vertical-align:middle}
+.say svg{width:16px;height:16px;fill:currentColor}.say[aria-pressed=true]{background:#9fe3ff;color:#061420;animation:saypulse 1.4s infinite}@keyframes saypulse{50%{box-shadow:0 0 0 7px rgba(159,227,255,.18)}}
 .plan{grid-column:span 12}.klim{grid-column:span 12}
 .kls{display:flex;height:96px;border-radius:10px;overflow:hidden}.kls i{flex:1;display:block;min-width:0}.kls i:hover{outline:2px solid #fff;outline-offset:-2px}
 .klx{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--muted)}.klx b{color:var(--ink)}.plc{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
@@ -455,7 +457,7 @@ iframe{background:rgba(255,255,255,.04)}
   <div class="edbar" id="edbar"><span>Pak een kaart vast en sleep hem naar een andere plek. Sleep de hoek rechtsonder om hem groter of kleiner te maken.</span><button id="edreset" type="button">Standaard</button><button id="eddone" class="done" type="button">Klaar</button></div>
   <section class="card now" id="nu">
     <div id="sky2" class="sky2" aria-hidden="true"></div>
-    <h2>Nu in <span id="pn">…</span><small id="src">Open-Meteo</small></h2>
+    <h2>Nu in <span id="pn">…</span><button id="say" class="say" type="button" aria-label="Dagstart voorlezen" title="Dagstart voorlezen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><small id="src">Open-Meteo</small></h2>
     <div id="now"><p>Laden…</p></div>
   </section>
   <section class="card chart">
@@ -1212,6 +1214,25 @@ async function klimaat(){
     $('kls').setAttribute('aria-label',`Klimaatstreepjes ${st.n}: gemiddeld ${nl(m,1)} graden in 1961 tot 1990, ${nl(l10,1)} graden de laatste 10 jaar`);
     $('klsrc').textContent='Open-Meteo (ERA5) · '+st.n+' · elk streepje is één jaar';
   }catch(e){$('kls').innerHTML='<p class="err">De klimaatgegevens konden niet geladen worden.</p>'}}
+
+
+/* ---------- Dagstart voorlezen: wat op de pagina staat, in gewone zinnen, met een Nederlandse stem van de browser ---------- */
+function dayText(){const q=(sel,r=document)=>r.querySelector(sel),tx=e=>e?e.textContent.trim():'';
+  const sp=t=>t.replace(/(\d+)\/10/g,'$1 uit 10').replace(/km\/u/g,'kilometer per uur').replace(/(\d),(\d)/g,'$1 komma $2').replace(/°/g,' graden').replace(/ – /g,' tot ').replace(/·/g,',').replace(/\b(jan|feb|mrt|apr|jun|jul|aug|sep|okt|nov|dec)\b\.?/g,m=>({jan:'januari',feb:'februari',mrt:'maart',apr:'april',jun:'juni',jul:'juli',aug:'augustus',sep:'september',okt:'oktober',nov:'november',dec:'december'})[m.replace('.','')]).replace(/\s+/g,' ').replace(/ ,/g,',').trim();
+  const h=new Date().getHours(),L=[(h<6?'Goedenacht':h<12?'Goedemorgen':h<18?'Goedemiddag':'Goedenavond')+'. Het weer in '+st.n+'.'];
+  const t=tx(q('#now .temp')),d=tx(q('#now .desc')),f=tx(q('#now .feel'));if(t)L.push('Nu '+t+', '+d.toLowerCase()+'. '+f+'.');
+  const w=q('#wk .wd.today');if(w){const mx=tx(q('.mx',w)).match(/-?\d+/g);const r=[...w.querySelectorAll('.r')].map(tx).find(x=>x.startsWith('Regen'));
+    if(mx&&mx.length>1)L.push('Vandaag tussen '+mx[1]+' en '+mx[0]+' graden.');if(r)L.push(r.replace('Regen','Regen:').replace('mm','millimeter').replace(/(\d+)%/,'kans $1 procent')+'.');
+    const z=q('.mz',w);if(z)L.push('De weermodellen: '+tx(z.firstChild?.nextSibling||z).toLowerCase()+'.')}
+  [...document.querySelectorAll('#xtra .xr')].slice(0,4).forEach(x=>{const v=(x.firstElementChild?x.innerText:x.textContent).split('\n')[0].trim();if(v)L.push(v+'.')});
+  const b=q('#plb>div');if(b&&PLD){const A=PLA.find(a=>a[0]===plAct);L.push('Beste moment voor '+A[1].toLowerCase().replace('bbq / terras','de barbecue')+': '+b.innerText.split('\n').slice(1,3).join(' ')+'.')}
+  return sp(L.join(' '))}
+function sayDay(){const b=$('say'),S=window.speechSynthesis;if(!S){alert('Voorlezen werkt niet in deze browser.');return}
+  if(S.speaking){S.cancel();b.setAttribute('aria-pressed','false');return}
+  const u=new SpeechSynthesisUtterance(dayText()),V=S.getVoices().filter(v=>/^nl/i.test(v.lang)).sort((x,y)=>/nl.NL/i.test(y.lang)-/nl.NL/i.test(x.lang));u.lang='nl-NL';
+  u.voice=V.find(v=>/google|natural|online/i.test(v.name))||V[0]||null;u.rate=1.02;
+  u.onend=u.onerror=()=>b.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');S.cancel();S.speak(u)}
+$('say').addEventListener('click',sayDay);try{speechSynthesis.getVoices()}catch(e){}
 
 /* ---------- UV, lucht, pollen ---------- */
 async function air(){
