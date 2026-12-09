@@ -59,6 +59,11 @@ header:has(.opts[open]){overflow:visible}
 .say svg{width:16px;height:16px;fill:currentColor}.say[aria-pressed=true]{background:#9fe3ff;color:#061420;animation:saypulse 1.4s infinite}@keyframes saypulse{50%{box-shadow:0 0 0 7px rgba(159,227,255,.18)}}
 .tl{padding:1px 7px;border-radius:8px;font-size:12px}.tl.t0{background:rgba(95,224,160,.18);color:#8ff0bf}.tl.t1{background:rgba(255,209,102,.2);color:#ffd166}.tl.t2{background:rgba(255,154,92,.22);color:#ffb38f}.tl.t3{background:rgba(255,93,93,.25);color:#ff9a9a}
 .tbar{display:block;width:100%;max-width:240px;height:18px;margin-top:4px}
+.zee{grid-column:span 12}.zeb{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.zeb>div{background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:12px}
+.zeb h3{margin:0 0 6px;font:700 17px Rajdhani,Archivo,sans-serif;display:flex;justify-content:space-between;align-items:center;gap:8px}.zeb h3 small{font:500 12px Archivo,sans-serif;color:var(--muted)}
+.zeb .zg{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:13px;color:var(--muted)}.zeb .zg b{display:block;color:var(--ink);font:700 18px Rajdhani,Archivo,sans-serif}
+.zeb p{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
 .plan{grid-column:span 12}.klim{grid-column:span 12}
 .kls{display:flex;height:96px;border-radius:10px;overflow:hidden}.kls i{flex:1;display:block;min-width:0}.kls i:hover{outline:2px solid #fff;outline-offset:-2px}
 .klx{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--muted)}.klx b{color:var(--ink)}.plc{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
@@ -482,6 +487,10 @@ iframe{background:rgba(255,255,255,.04)}
     <div class="plc" id="plc" role="group" aria-label="Kies een activiteit"></div>
     <div class="plb" id="plb"><p>Laden…</p></div>
     <div class="plg" id="plg"></div>
+  </section>
+  <section class="card zee" id="strand">
+    <h2>Strand en zee<small id="zesrc">Open-Meteo</small></h2>
+    <div class="zeb" id="zeb"><p>Laden…</p></div>
   </section>
   <section class="card holo" id="nederland">
     <h2>NEDERLAND NU<small id="hosrc">Open-Meteo</small></h2>
@@ -1248,6 +1257,29 @@ async function thunder(){const e=$('thund');if(!e)return;
   e.innerHTML=`<span class="xi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 8-12h-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span>Onweer komende 24 uur: <b class="tl t${lv}">${LV[lv]}</b>${lv?` · tot ${mx}% rond ${at}`:''}${lv?`<svg class="tbar" viewBox="0 0 120 18" role="img" aria-label="Kans op onweer per uur">${bars}</svg>`:''}</span>`;e.hidden=false;
   if(R.slice(0,3).some(v=>v>=50))notify(['Onweer verwacht rond '+at+' in '+st.n])}
 
+
+/* ---------- Strand en zee: de 3 stranden het dichtst bij je plek (zeewater, golven, getij, wind en strandscore) ---------- */
+const BCH=[['Schiermonnikoog',53.49,6.17],['Ameland',53.45,5.75],['Terschelling',53.40,5.30],['Texel (De Koog)',53.10,4.76],['Egmond aan Zee',52.62,4.62],['Zandvoort',52.37,4.52],['Noordwijk',52.24,4.42],['Scheveningen',52.11,4.27],['Hoek van Holland',51.98,4.11],['Ouddorp',51.82,3.88],['Domburg',51.57,3.49],['Cadzand',51.38,3.38]];
+async function strand(){
+  const B=BCH.map(b=>({n:b[0],la:b[1],lo:b[2],km:Math.hypot((b[2]-st.lon)*68,(b[1]-st.lat)*111)})).sort((a,b)=>a.km-b.km).slice(0,3);
+  const la=B.map(b=>b.la).join(','),lo=B.map(b=>b.lo).join(',');
+  try{const[m,w]=await Promise.all([fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${la}&longitude=${lo}&current=wave_height,wave_period,sea_surface_temperature&hourly=sea_level_height_msl&forecast_days=2&timezone=auto`).then(r=>r.json()),
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code,precipitation,uv_index&timezone=auto`).then(r=>r.json())]);
+    const M=Array.isArray(m)?m:[m],W=Array.isArray(w)?w:[w],dir=d=>['N','NO','O','ZO','Z','ZW','W','NW'][Math.round(d/45)%8];
+    $('zeb').innerHTML=B.map((b,i)=>{const mc=M[i].current||{},wc=W[i].current||{},hs=M[i].hourly||{time:[],sea_level_height_msl:[]};
+      // getij: eerstvolgende hoog- en laagwater uit de zeespiegel per uur
+      const nowS=mc.time?mc.time.slice(0,13):'',L=hs.sea_level_height_msl,T=hs.time;let hw=null,lw=null;
+      for(let j=1;j<L.length-1;j++){if(T[j].slice(0,13)<nowS||L[j]==null)continue;if(!hw&&L[j]>=L[j-1]&&L[j]>L[j+1])hw=T[j];if(!lw&&L[j]<=L[j-1]&&L[j]<L[j+1])lw=T[j];if(hw&&lw)break}
+      const t=wc.temperature_2m,g=wc.wind_gusts_10m||0,wh=mc.wave_height,sst=mc.sea_surface_temperature,rain=(wc.precipitation||0)>0.1||wc.weather_code>=51;
+      const sc=Math.round(Math.max(0,Math.min(10,10-tPen(t,18,28)/1.4-Math.max(0,g-25)/5-(rain?3:0)-(wh>1.5?1:0))));
+      const notes=[sst!=null?(sst<14?'zwemmen: koud water':sst<18?'zwemmen: fris':'zwemmen: lekker'):'',wh>=1&&mc.wave_period>=6?'golven goed voor surfen':'',g>=50?'harde wind: stuifzand':''].filter(Boolean).join(' · ');
+      return `<div><h3>${esc(b.n)}<small>${Math.round(b.km)} km · strandscore <b class="bs ${sCls(sc)}">${sc}/10</b></small></h3><div class="zg">
+        <span><b>${sst!=null?nl(sst,1)+'°':'–'}</b>zeewater</span><span><b>${t!=null?nl(t,0)+'°':'–'}</b>lucht (voelt ${nl(wc.apparent_temperature,0)}°)</span>
+        <span><b>${wh!=null?nl(wh,1)+' m':'–'}</b>golven${mc.wave_period?' · '+nl(mc.wave_period,0)+' s':''}</span><span><b>${Math.round(wc.wind_speed_10m||0)} km/u</b>wind uit ${dir(wc.wind_direction_10m||0)} · stoten ${Math.round(g)}</span>
+        <span><b>${hw?hw.slice(11,16):'–'}</b>hoogwater</span><span><b>${lw?lw.slice(11,16):'–'}</b>laagwater</span></div>${notes?`<p>${notes}</p>`:''}</div>`}).join('');
+    $('zesrc').textContent='Open-Meteo · de 3 stranden het dichtst bij '+st.n+' · getij per uur, geschat';
+  }catch(e){$('zeb').innerHTML='<p class="err">De zeegegevens konden niet geladen worden.</p>'}}
+
 /* ---------- UV, lucht, pollen ---------- */
 async function air(){
   const P=[['grass_pollen','Graspollen',[10,50,200]],['birch_pollen','Berkenpollen',[10,100,500]],['alder_pollen','Elzenpollen',[10,100,500]],['mugwort_pollen','Bijvoet',[10,50,200]],['olive_pollen','Olijf',[10,100,500]],['ragweed_pollen','Ambrosia',[5,20,100]]];
@@ -1436,8 +1468,8 @@ function holoPick(e){const el=e.target.closest('[data-c]');if(!el||!HO)return;if
   const c=HO.C[+el.dataset.c];if(!c)return;st={...st,n:c.n,lat:c.la,lon:c.lo,f1:null};go();scrollTo({top:0,behavior:'smooth'})}
 ['click','keydown'].forEach(t=>{$('holabs').addEventListener(t,holoPick);$('horank').addEventListener(t,holoPick)});
 
-function all(){holo();weather();gdacs();quakes();hurricanes();raceWeekend();week();planner();klimaat();air();world();$('dt').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('upd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
-function go(){save();head();maps();holo();weather();drawMap();gLoad();raceWeekend();week();planner();klimaat();air();hurricanes()}
+function all(){holo();weather();gdacs();quakes();hurricanes();raceWeekend();week();planner();strand();klimaat();air();world();$('dt').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('upd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
+function go(){save();head();maps();holo();weather();drawMap();gLoad();raceWeekend();week();planner();strand();klimaat();air();hurricanes()}
 
 $('places').addEventListener('click',e=>{
   const v=e.target.closest('[data-v]'),x=e.target.closest('[data-x]');
