@@ -1,4 +1,4 @@
-const C='weer-alarm-v32';
+const C='weer-alarm-v33';
 const FILES=['./','./index.html','./plaatsen.js','./widget.js','./radar.html','./radar3d.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 // Bibliotheken en lettertype van buiten: eerst uit de cache, zodat de kaarten ook offline werken
 const LIBS=/^https:\/\/(unpkg\.com\/(leaflet|three)@|cdnjs\.cloudflare\.com\/ajax\/libs\/leaflet\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;

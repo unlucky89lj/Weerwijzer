@@ -342,6 +342,11 @@ iframe{background:rgba(255,255,255,.04)}
 /* holo-kaart Nederland */
 .holo{grid-column:span 12;background:radial-gradient(ellipse at 50% 45%,rgba(16,80,100,.5),rgba(6,26,34,.55) 60%,rgba(3,14,22,.6));border-color:rgba(127,232,255,.25)}
 .holo h2{font:700 15px Rajdhani,Archivo,sans-serif;letter-spacing:.2em;color:#dff8ff}
+.htl{display:flex;align-items:center;gap:10px;margin:4px 6% 0}
+.htl input{flex:1;accent-color:#7fe8ff;height:28px}
+.htl b{font:700 16px Rajdhani,Archivo,sans-serif;color:#dff8ff;min-width:44px;text-align:right}
+.htl button{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid rgba(127,232,255,.5);background:rgba(127,232,255,.12);display:grid;place-items:center;cursor:pointer;padding:0}
+.htl button svg{width:16px;height:16px;fill:#dff8ff}.htl button[aria-pressed=true]{background:#9fe3ff}.htl button[aria-pressed=true] svg{fill:#061420}
 .hob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr) minmax(0,1fr);gap:20px;align-items:center}
 .hob h3{margin:0 0 12px;padding:6px 10px;font:600 14px Rajdhani,Archivo,sans-serif;letter-spacing:.14em;color:#dff8ff;background:linear-gradient(90deg,rgba(127,232,255,.18),transparent);border-left:3px solid var(--glow)}
 .hot{font:700 72px/0.9 Rajdhani,Archivo,sans-serif;color:#f2fdff;text-shadow:0 0 18px rgba(127,232,255,.5)}
@@ -431,8 +436,9 @@ iframe{background:rgba(255,255,255,.04)}
     <h2>NEDERLAND NU<small id="hosrc">Open-Meteo</small></h2>
     <div class="hob">
       <div class="hol"><div class="hot" id="hot">–</div><div class="hrg" id="hrg"></div></div>
-      <div class="hom"><svg id="hosvg" viewBox="230 0 560 450" role="img" aria-label="Kaart van Nederland met de temperatuur per stad"></svg></div>
-      <div class="hor"><h3>STEDEN NU</h3><div id="horank"><p>Laden…</p></div></div>
+      <div class="hom"><svg id="hosvg" viewBox="230 0 560 450" role="img" aria-label="Kaart van Nederland met de temperatuur per stad"></svg>
+        <div class="htl"><button id="hoplay" type="button" aria-label="Komende 12 uur afspelen"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><input id="hoh" type="range" min="0" max="12" value="0" aria-label="Uur op de kaart"><b id="hohl">nu</b></div></div>
+      <div class="hor"><h3 id="hoth">STEDEN NU</h3><div id="horank"><p>Laden…</p></div></div>
     </div>
   </section>
   <section class="card air">
@@ -687,29 +693,70 @@ function clothes(f,wind,rainSoon){
   return a+(rainSoon?', paraplu of regenjas mee':'')+(wind>=50?', let op harde windstoten':'');
 }
 function bikeScore(f,rain,gust){let s=10-Math.min(6,rain*4)-Math.max(0,(gust-20)/8)-(f<5?(5-f)/3:0)-(f>28?(f-28)/2:0);return Math.max(1,Math.min(10,Math.round(s)))}
+// loopweer: koel (4–15 °C), droog en weinig wind is ideaal; warmte telt zwaarder dan kou (echte temperatuur, je warmt op)
+function runScore(t,rain,gust){let s=10-Math.min(6,rain*5)-Math.max(0,(gust-25)/9)-(t<4?(4-t)/2.5:0)-(t>15?(t-15)/2.2:0);return Math.max(1,Math.min(10,Math.round(s)))}
+const runWhy=(t,rain,gust)=>rain>=0.3?'regen':t>20?'warmte':gust>=45?'wind':t<0?'kou':'';
+const sCls=s=>s>=8?'good':s>=5?'ok':'bad';
+// mooie zonsondergang: lage wolken sluiten de horizon af, wat hoge/middelhoge wolken vangen het rode licht
+function sunsetScore(lo,mi,hi){const up=Math.max(mi,hi);let s=4+(up>=20&&up<=75?5:up>75?2:up/10)-lo/18;return Math.max(1,Math.min(10,Math.round(s)))}
+const sunsetTxt=s=>s>=8?'grote kans op een vurige lucht':s>=6?'kans op mooie kleuren':s>=4?'gewone kleuren':'weinig te zien door bewolking';
 function moon(dt){const syn=29.530588853,ref=Date.UTC(2000,0,6,18,14),age=(((dt-ref)/864e5)%syn+syn)%syn,fr=(1-Math.cos(2*Math.PI*age/syn))/2;
   const n=age<1.85?'Nieuwe maan':age<5.54?'Wassende sikkel':age<9.23?'Eerste kwartier':age<12.92?'Wassende maan':age<16.61?'Volle maan':age<20.30?'Afnemende maan':age<23.99?'Laatste kwartier':age<27.68?'Afnemende sikkel':'Nieuwe maan';
   return{n,pct:Math.round(fr*100),age}}
+// zonsondergang (of zonsopkomst morgen), sterrenkijken vannacht en noorderlicht
+function nightBits(c,d,mo,kp,I){
+  const ht=d.hourly,dl=d.daily,off=d.utc_offset_seconds*1000,ms=t=>Date.parse(t+'Z')-off,now=Date.now(),ix=t=>ht.time.findIndex(x=>x.slice(0,13)===t.slice(0,13));
+  const put=(id,ic,html)=>{const e=$(id);if(!e)return;e.innerHTML=`<span class="xi" aria-hidden="true">${ic}</span><span>${html}</span>`;e.hidden=false};
+  const N=[];
+  // 3. zonsondergang vandaag, anders zonsopkomst morgen
+  const set=dl.sunset[1],rise=dl.sunrise[2],ev=ms(set)>now?{t:set,n:'Zonsondergang'}:rise?{t:rise,n:'Zonsopkomst morgen'}:null;
+  if(ev){const i=ix(ev.t);if(i>=0){const s=sunsetScore(ht.cloud_cover_low[i],ht.cloud_cover_mid[i],ht.cloud_cover_high[i]);
+    put('sunset',I.set,`${ev.n} ${hm(ev.t)}: ${sunsetTxt(s)} <b class="bs ${sCls(s)}">${s}/10</b>`);
+    const mins=(ms(ev.t)-now)/6e4;if(s>=7&&ev.n==='Zonsondergang'&&mins>0&&mins<=75)N.push(`Mooie zonsondergang verwacht om ${hm(ev.t)} in ${st.n} (${s}/10)`)}}
+  // 5. sterrenkijken: donkere uren tot de ochtend
+  const i0=Math.max(0,ht.time.findIndex(t=>ms(t)>now-36e5)),dark=[];
+  for(let i=i0;i<Math.min(ht.time.length,i0+16);i++){if(ht.is_day[i]===0)dark.push(i);else if(dark.length)break}
+  let sb=null;dark.forEach(i=>{const s=Math.max(1,Math.min(10,Math.round(10-ht.cloud_cover[i]*.08-mo.pct*.025-(ht.relative_humidity_2m[i]>=95?1:0))));if(!sb||s>sb.s)sb={s,i}});
+  // 4. noorderlicht: hoogste Kp in de komende 18 uur; hoe verder naar het noorden (of zuiden), hoe lager de Kp die nodig is
+  let au='';const al=Math.abs(st.lat);
+  if(Array.isArray(kp)&&al>=40){const rows=kp.filter(r=>r&&r.time_tag).map(r=>({t:Date.parse(r.time_tag+'Z'),k:+r.kp})).filter(r=>r.t>now-3*36e5&&r.t<now+18*36e5);
+    if(rows.length){const mx=Math.max(...rows.map(r=>r.k)),need=Math.max(3,Math.min(9,(66.5-al)/2.4)),kt=String(Math.round(mx*10)/10).replace('.',',');
+      const clear=!sb||sb.s>=5,lv=mx>=need?2:mx>=need-1.5?1:0;
+      au=` · noorderlicht ${lv===2?'<b>goede kans</b>':lv===1?'kleine kans, vooral op de camera':'geen kans'} (Kp ${kt})${lv&&!clear?', maar bewolkt':''}`;
+      if(lv&&clear&&mx>=need-1)N.push(`Noorderlicht mogelijk vannacht in ${st.n} (Kp ${kt}). Kijk naar het noorden, buiten de stad.`)}}
+  if(sb)put('nightx',I.star,`Sterrenkijken vannacht <b class="bs ${sCls(sb.s)}">${sb.s}/10</b>${sb.s>=4?' · best rond '+hm(ht.time[sb.i]):' (bewolkt)'}${au}`);
+  else if(au)put('nightx',I.star,au.slice(3,4).toUpperCase()+au.slice(4));
+  if(N.length)notify(N);
+}
 async function extras(c,h,m){
   const x=$('xtra');if(!x)return;
   const rainSoon=h.precipitation.slice(0,4).some(v=>v>=0.2)||(m&&m.precipitation||[]).some(v=>v>=0.1);
   const sc=h.time.map((t,i)=>({t,s:bikeScore(h.apparent_temperature[i],h.precipitation[i],h.wind_gusts_10m[i])})).slice(0,12);
   const nowS=bikeScore(c.apparent_temperature,c.precipitation,c.wind_gusts_10m);
   const day=sc.filter(o=>{const hh=+o.t.slice(11,13);return hh>=7&&hh<=21});const best=(day.length?day:sc).reduce((a,b)=>b.s>a.s?b:a,sc[0]);
+  const rs=h.time.map((t,i)=>({t,i,s:runScore(h.temperature_2m[i],h.precipitation[i],h.wind_gusts_10m[i])})).slice(0,16).filter(o=>{const hh=+o.t.slice(11,13);return hh>=6&&hh<=22});
+  const nowR=runScore(c.temperature_2m,c.precipitation,c.wind_gusts_10m),rBest=rs.length?rs.reduce((a,b)=>b.s>a.s?b:a,rs[0]):null,rWhy=runWhy(c.temperature_2m,c.precipitation,c.wind_gusts_10m);
   const mo=moon(Date.now());
   const row=(ic,txt,cls='')=>`<div class="xr ${cls}"><span class="xi" aria-hidden="true">${ic}</span><span>${txt}</span></div>`;
   const I={rain:'<svg viewBox="0 0 24 24"><path d="M7 14a5 5 0 1 1 1-9.9A6 6 0 0 1 19 8a4 4 0 0 1-1 7.9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     cl:'<svg viewBox="0 0 24 24"><path d="M8 3 4 6l2 4 2-1v12h8V9l2 1 2-4-4-3c-1 2-2.5 3-4 3S9 5 8 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
     bike:'<svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 16l4-8h5l3 8M10 8l2 8h-6M14 5h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    sun:'<svg viewBox="0 0 24 24"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 7V4M5.6 10.6 3.5 8.5M18.4 10.6l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'};
-  const sCls=nowS>=8?'good':nowS>=5?'ok':'bad';
+    sun:'<svg viewBox="0 0 24 24"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 7V4M5.6 10.6 3.5 8.5M18.4 10.6l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    run:'<svg viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="2" fill="currentColor"/><path d="M6 21l3-6 3 2v4M9 15l2-6 4 2 3 3M11 9l-4 1-2 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    set:'<svg viewBox="0 0 24 24"><path d="M3 17h18M6 17a6 6 0 0 1 12 0M12 4v4M9.5 6.5 12 9l2.5-2.5M5 21h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    star:'<svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6 6 .4-4.6 3.8 1.5 5.9L12 15.5l-5.1 3.2 1.5-5.9L3.8 9l6-.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'};
   const pt=ptype(h);const PI={hail:'<svg viewBox="0 0 24 24"><path d="M7 13a5 5 0 1 1 1-9.9A6 6 0 0 1 19 7a4 4 0 0 1-1 7.9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="18" r="1.6" fill="currentColor"/><circle cx="13" cy="20" r="1.6" fill="currentColor"/><circle cx="17" cy="17" r="1.6" fill="currentColor"/></svg>',
     snow:'<svg viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'};PI.sleet=PI.snow;PI.ice=PI.hail;
   x.innerHTML=(pt?row(PI[pt[0]],'<b>'+pt[1]+'</b>','ptype'):'')+row(I.rain,rainLine(c,h,m))+row(I.cl,clothes(c.apparent_temperature,c.wind_gusts_10m,rainSoon))+
-    row(I.bike,`Fietsweer nu <b class="bs ${sCls}">${nowS}/10</b>`+(best&&best.s>nowS?` · beste moment ${hm(best.t)} (${best.s}/10)`:''))+
+    row(I.bike,`Fietsweer nu <b class="bs ${sCls(nowS)}">${nowS}/10</b>`+(best&&best.s>nowS?` · beste moment ${hm(best.t)} (${best.s}/10)`:''))+
+    row(I.run,`Loopweer nu <b class="bs ${sCls(nowR)}">${nowR}/10</b>`+(rWhy&&nowR<7?` (${rWhy})`:'')+(rBest&&rBest.s>nowR?` · beste moment ${hm(rBest.t)} (${rBest.s}/10)`:''))+
+    `<div class="xr" id="sunset" hidden></div><div class="xr" id="nightx" hidden></div>`+
     `<div class="xr" id="sunmoon">${'<span class="xi" aria-hidden="true">'+I.sun+'</span>'}<span>Zon en maan laden…</span></div>`+(window.POLH||'');
-  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&hourly=temperature_2m&daily=sunrise,sunset,daylight_duration&past_days=1&forecast_days=1&timezone=auto`);
+  // noorderlicht: Kp-verwachting van NOAA (los, mag mislukken)
+  const kpP=fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r=>r.ok?r.json():null).catch(()=>null);
+  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&hourly=temperature_2m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,is_day&daily=sunrise,sunset,daylight_duration&past_days=1&forecast_days=2&timezone=auto`);
     const d=await r.json(),dl=d.daily,ht=d.hourly;
+    try{nightBits(c,d,mo,await kpP,I,row)}catch(e){}
     // gisteren op hetzelfde uur
     const nowH=c.time?c.time.slice(0,13):'',idx=ht.time.findIndex(t=>t.slice(0,13)===nowH);
     if(idx>=24){const diff=Math.round(c.temperature_2m-ht.temperature_2m[idx-24]);$('yday')&&($('yday').textContent=diff===0?'Even warm als gisteren':Math.abs(diff)+'° '+(diff<0?'kouder':'warmer')+' dan gisteren')}
@@ -1110,43 +1157,57 @@ async function holo(){
     const C=NLC.map(c=>({n:c[0],la:c[1],lo:c[2],h:c[3],me:inNL&&near(c)}));
     if(inNL&&!C.some(c=>c.me))C.push({n:st.n,la:st.lat,lo:st.lon,h:150,me:true});
     const pts=[{la:st.lat,lo:st.lon},...C];
-    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pts.map(c=>c.la).join(',')}&longitude=${pts.map(c=>c.lo).join(',')}&current=temperature_2m,weather_code,relative_humidity_2m,cloud_cover,wind_gusts_10m&timezone=auto&wind_speed_unit=kmh`);
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pts.map(c=>c.la).join(',')}&longitude=${pts.map(c=>c.lo).join(',')}&current=temperature_2m,weather_code,relative_humidity_2m,cloud_cover,wind_gusts_10m,precipitation&hourly=temperature_2m,precipitation&forecast_hours=13&timezone=auto&wind_speed_unit=kmh`);
     if(!r.ok)throw 0;const d=await r.json(),A=Array.isArray(d)?d:[d];
-    C.forEach((c,i)=>{c.t=A[i+1].current.temperature_2m});HO={C,me:A[0].current};holoDraw();
+    // per stad: nu + de komende 12 uur (voor de tijdschuif)
+    C.forEach((c,i)=>{const a=A[i+1];c.t=a.current.temperature_2m;c.p=a.current.precipitation||0;c.T=a.hourly.temperature_2m;c.P=a.hourly.precipitation});
+    const all=C.flatMap(c=>[c.t,...c.T]).filter(v=>v!=null);
+    HO={C,me:A[0].current,times:A[1]?A[1].hourly.time:[],lo:Math.min(...all),hi:Math.max(...all),k:+$('hoh').value||0};holoDraw();
   }catch(e){$('horank').innerHTML='<p class="err">De temperatuur per stad kon niet geladen worden.</p>'}
 }
 function holoDraw(){
   if(!HO)return;const{C,me}=HO,sv=$('hosvg'),short=sv.clientWidth&&sv.clientWidth<620,fs=short?20:14,lh=short?30:24;
+  // gekozen uur op de tijdschuif: 0 = nu; straal groeit mee met de temperatuur, blauw bij regen
+  const k=HO.k||0,span=(HO.hi-HO.lo)||1;
+  C.forEach(c=>{c.v=k&&c.T&&c.T[k]!=null?c.T[k]:c.t;c.w=(k&&c.P?c.P[k]:c.p)>=0.1;c.hh=Math.round(c.h*(.7+.6*(c.v-HO.lo)/span))});
   const land=`<g transform="translate(60,40) matrix(1.5,0,0.55,0.8,0,0)"><polygon points="${NLP}"/><polygon points="140,82 150,66 158,72 152,86"/><polygon points="190,32 215,22 222,26 196,36"/><polygon points="236,16 258,10 262,14 240,20"/></g>`;
   let g=`<defs><pattern id="hgr" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="rgba(127,232,255,.16)" stroke-width=".6"/></pattern>
     <linearGradient id="htop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#145566"/><stop offset="1" stop-color="#0a2f3b"/></linearGradient>
     <linearGradient id="hbm" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7fe8ff"/><stop offset="1" stop-color="#7fe8ff" stop-opacity="0"/></linearGradient>
     <linearGradient id="hbo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="#ff9a5c" stop-opacity="0"/></linearGradient>
+    <linearGradient id="hbr" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4f9fff"/><stop offset="1" stop-color="#4f9fff" stop-opacity="0"/></linearGradient>
     <filter id="hgl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
     <ellipse cx="500" cy="405" rx="300" ry="40" fill="rgba(127,232,255,.07)"/>`;
   for(let k=16;k>0;k-=2)g+=`<g transform="translate(0,${k})" fill="#082731" stroke="rgba(127,232,255,.28)" stroke-width=".5">${land}</g>`;
   g+=`<g fill="url(#htop)" stroke="#7fe8ff" stroke-width="1.4" filter="url(#hgl)">${land}</g><g fill="url(#hgr)">${land}</g>
     <polygon transform="translate(60,40) matrix(1.5,0,0.55,0.8,0,0)" points="175,97 210,108.5 230,145.8 255,170 220,194 180,186 175,150" fill="#04161e" stroke="rgba(127,232,255,.45)" stroke-width=".8"/>`;
   const S=C.slice().sort((a,b)=>a.me-b.me);   // thuisbasis als laatste: bovenop
-  S.forEach(c=>{const[x,y]=hoP(c.la,c.lo),col=c.me?'#ff9a5c':'#7fe8ff',top=y-c.h,txt=(short?'':esc(c.n)+' ')+Math.round(c.t)+'°',w=Math.round(txt.length*fs*.5+16);
+  S.forEach(c=>{const[x,y]=hoP(c.la,c.lo),col=c.me?'#ff9a5c':c.w?'#6fb6ff':'#7fe8ff',top=y-c.hh,txt=(short?'':esc(c.n)+' ')+Math.round(c.v)+'°',w=Math.round(txt.length*fs*.5+16);
     // elke stad is tikbaar: wordt dan je plek (onzichtbaar vlak over straal en label als tikgebied)
     g+=`<g class="hcity${c.me?' me':''}"${c.me?'':` data-c="${C.indexOf(c)}" tabindex="0" role="button" aria-label="Maak ${esc(c.n)} je plek"`}><title>${c.me?esc(c.n)+' (jouw plek)':'Tik: maak '+esc(c.n)+' je plek'}</title>
-      <rect x="${x-Math.max(w,30)/2}" y="${top-lh-6}" width="${Math.max(w,30)}" height="${c.h+lh+14}" fill="transparent"/><ellipse cx="${x}" cy="${y}" rx="10" ry="4" fill="none" stroke="${col}" stroke-width="1.4"/><rect x="${x-1.5}" y="${top}" width="3" height="${c.h}" fill="url(#${c.me?'hbo':'hbm'})"/>
+      <rect x="${x-Math.max(w,30)/2}" y="${top-lh-6}" width="${Math.max(w,30)}" height="${c.hh+lh+14}" fill="transparent"/><ellipse cx="${x}" cy="${y}" rx="10" ry="4" fill="none" stroke="${col}" stroke-width="1.4"/><rect x="${x-1.5}" y="${top}" width="3" height="${c.hh}" fill="url(#${c.me?'hbo':c.w?'hbr':'hbm'})"/>
       <circle cx="${x}" cy="${y}" r="${c.me?3.5:3}" fill="${col}" filter="url(#hgl)"/>
       <rect x="${x-w/2}" y="${top-lh-2}" width="${w}" height="${lh}" rx="3" fill="rgba(4,22,30,.9)" stroke="${col}" stroke-width=".8"/>
-      <text x="${x}" y="${top-2-lh/2+fs*.36}" text-anchor="middle" font-family="Rajdhani,Archivo,sans-serif" font-weight="600" font-size="${fs}" fill="#eafcff">${txt}</text></g>`});
+      <text x="${x}" y="${top-2-lh/2+fs*.36}" text-anchor="middle" font-family="Rajdhani,Archivo,sans-serif" font-weight="600" font-size="${fs}" fill="#eafcff">${txt}</text>${c.w?`<path transform="translate(${x+w/2+8},${top-2-lh/2}) scale(${fs/14})" d="M0-7C3-3 5-1 5 2A5 5 0 0 1-5 2C-5-1-3-3 0-7Z" fill="#6fb6ff"/>`:''}</g>`});
   sv.innerHTML=g;
-  sv.setAttribute('aria-label','Kaart van Nederland: '+C.map(c=>c.n+' '+Math.round(c.t)+' graden').join(', '));
+  sv.setAttribute('aria-label','Kaart van Nederland: '+C.map(c=>c.n+' '+Math.round(c.v)+' graden'+(c.w?' met regen':'')).join(', '));
   const m=C.find(c=>c.me),ring=(p,col,v,n,lab)=>`<div><svg viewBox="0 0 80 80" role="img" aria-label="${lab}"><circle cx="40" cy="40" r="34" fill="none" stroke="rgba(127,232,255,.12)" stroke-width="6"/><circle cx="40" cy="40" r="26" fill="none" stroke="rgba(127,232,255,.18)" stroke-dasharray="2 4"/><circle cx="40" cy="40" r="34" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(Math.min(100,p)*2.136).toFixed(1)} 214" transform="rotate(-90 40 40)" style="filter:drop-shadow(0 0 4px ${col})"/><text x="40" y="46" text-anchor="middle" font-family="Rajdhani,Archivo,sans-serif" font-weight="700" font-size="18" fill="#f2fdff">${v}</text></svg>${n}</div>`;
   $('hot').innerHTML=`${Math.round(me.temperature_2m)}°<small>${esc(st.n)} · ${wmo(me.weather_code)}</small>`;
   $('hrg').innerHTML=ring(me.relative_humidity_2m,'#7fe8ff',me.relative_humidity_2m+'%','vocht','Luchtvochtigheid '+me.relative_humidity_2m+' procent')+
     ring(me.cloud_cover,'#4f9fff',me.cloud_cover+'%','bewolking','Bewolking '+me.cloud_cover+' procent')+
     ring(me.wind_gusts_10m,'#ff9a5c',Math.round(me.wind_gusts_10m),'stoten km/u','Windstoten '+Math.round(me.wind_gusts_10m)+' kilometer per uur');
-  const R=C.slice().sort((a,b)=>b.t-a.t),mx=Math.max(15,...R.map(c=>c.t)),mn=Math.min(0,...R.map(c=>c.t));
-  $('horank').innerHTML=R.map((c,i)=>`<div class="hk${c.me?' me':''}"${c.me?'':` data-c="${C.indexOf(c)}" tabindex="0" role="button" title="Maak ${esc(c.n)} je plek"`}><i>NR ${i+1}</i><span>${esc(c.n)}</span><em><span style="width:${Math.max(4,Math.round((c.t-mn)/(mx-mn)*100))}%"></span></em><b>${nl(c.t)}°</b></div>`).join('');
+  const R=C.slice().sort((a,b)=>b.v-a.v),mx=Math.max(15,...R.map(c=>c.v)),mn=Math.min(0,...R.map(c=>c.v));
+  $('horank').innerHTML=R.map((c,i)=>`<div class="hk${c.me?' me':''}"${c.me?'':` data-c="${C.indexOf(c)}" tabindex="0" role="button" title="Maak ${esc(c.n)} je plek"`}><i>NR ${i+1}</i><span>${esc(c.n)}</span><em><span style="width:${Math.max(4,Math.round((c.v-mn)/(mx-mn)*100))}%"></span></em><b>${nl(c.v)}°</b></div>`).join('');
   $('hosrc').textContent='Open-Meteo · '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(m?'':' · thuisbasis buiten Nederland')+' · tik op een stad om hem je plek te maken';
 }
 new ResizeObserver(()=>holoDraw()).observe($('hosvg'));
+// tijdschuif: 0 = nu, 1..12 = komende uren; afspelen loopt elk uur langs
+let hoTimer=0;
+function hoSet(k){if(!HO)return;HO.k=k;$('hoh').value=k;const t=k&&HO.times[k]?HO.times[k].slice(11,16):'';$('hohl').textContent=k?t:'nu';$('hoth').textContent=k?'STEDEN OM '+t:'STEDEN NU';holoDraw()}
+function hoStop(){clearInterval(hoTimer);hoTimer=0;$('hoplay').setAttribute('aria-pressed','false')}
+$('hoh').addEventListener('input',e=>{hoStop();hoSet(+e.target.value)});
+$('hoplay').addEventListener('click',()=>{if(hoTimer){hoStop();return}if(+$('hoh').value>=12)hoSet(0);$('hoplay').setAttribute('aria-pressed','true');
+  hoTimer=setInterval(()=>{const k=+$('hoh').value+1;if(k>12){hoStop();return}hoSet(k)},900)});
 // stad op de holo-kaart of in de ranglijst kiezen = die stad wordt je plek
 function holoPick(e){const el=e.target.closest('[data-c]');if(!el||!HO)return;if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();
   const c=HO.C[+el.dataset.c];if(!c)return;st={...st,n:c.n,lat:c.la,lon:c.lo,f1:null};go();scrollTo({top:0,behavior:'smooth'})}
