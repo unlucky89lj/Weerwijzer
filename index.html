@@ -299,7 +299,8 @@ section[id]{scroll-margin-top:84px}
    COLOUR: nachtblauwe grond, cyaan (#7fe8ff) voor licht en data, oranje alleen voor thuisbasis, acties en gevaar.
    LAYOUT: grote temperatuur in sierletter, glazen kaarten met kopjes in hoofdletters; op de telefoon een glazen menubalk onderin. */
 :root{color-scheme:dark;--bg:#070d16;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.12);--tile:rgba(255,255,255,.05);--ink:#eaf4fb;--muted:#a3bccb;--temp:#9fe3ff;--rain:#4f9fff;--glow:#7fe8ff}
-body{background:radial-gradient(ellipse 80% 420px at 75% 0,rgba(255,190,140,.10),transparent 70%),radial-gradient(ellipse 70% 520px at 15% 120px,rgba(111,211,255,.10),transparent 70%),linear-gradient(180deg,#1a2740 0,#0e1828 460px,#070d16 1100px)}
+.k-moonp{width:62px;height:62px;right:10%;top:calc(18px + env(safe-area-inset-top));filter:drop-shadow(0 0 14px rgba(243,240,216,.45))}.k-moonp svg{width:100%;height:100%;display:block}.sky2 .k-moonp{top:16px}
+body{background:radial-gradient(ellipse 80% 420px at 75% 0,var(--gA,rgba(255,190,140,.10)),transparent 70%),radial-gradient(ellipse 70% 520px at 15% 120px,rgba(111,211,255,.10),transparent 70%),linear-gradient(180deg,#1a2740 0,#0e1828 460px,#070d16 1100px)}
 header{background:rgba(10,20,34,.72);border-bottom:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 header button,header select,header .chip,header input,.opts summary{background-color:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
 .optp{background:#0e1828;border-color:rgba(255,255,255,.14)}
@@ -550,25 +551,36 @@ function sunPos(lat,lon,dt){const r=Math.PI/180,d=dt/864e5+2440587.5-2451545,g=(
   const el=Math.asin(Math.sin(lat*r)*Math.sin(dec)+Math.cos(lat*r)*Math.cos(dec)*Math.cos(ha*r))/r;return{el,ha}}
 function sky(c){
   const el=$('sky');if(!el)return;
-  const w=c.weather_code,day=c.is_day!==0,wind=c.wind_speed_10m||0;
+  const w=c.weather_code,wind=c.wind_speed_10m||0;
   const kind=w>=95?'storm':[71,73,75,77,85,86].includes(w)?'snow':(w>=51&&w<=67)||(w>=80&&w<=82)?'rain':[45,48].includes(w)?'fog':w===3?'cloudy':w===2?'partly':'clear';
   const heavy=[55,65,67,75,82,86,99].includes(w)||w===63||w===73||w===81;
   const T=c.temperature_2m??10,hum=c.relative_humidity_2m??0,pr=c.precipitation??0;
-  const se=sunPos(st.lat,st.lon,new Date()),gold=se.el>-5&&se.el<7&&['clear','partly','cloudy'].includes(kind)?(se.ha<0?'dawn':'dusk'):'';
+  // tijd van de dag uit de zonnestand: dag, gouden uur, blauwe uur (schemering), nacht. ?tijd=16:40 in de adresbalk = testen
+  const tq=/[?&]tijd=(\d{1,2}):?(\d{2})?/.exec(location.search),now=new Date();if(tq)now.setHours(+tq[1],+(tq[2]||0),0,0);
+  const se=sunPos(st.lat,st.lon,now),day=tq?se.el>-.8:c.is_day!==0;
+  const ph=se.el>=10?'day':se.el>=-4?'gold':se.el>=-12?'blue':'night';
+  const gold=ph==='gold'&&['clear','partly','cloudy'].includes(kind)?(se.ha<0?'dawn':'dusk'):'',blue=ph==='blue'&&kind!=='storm';
+  document.body.style.setProperty('--gA',gold?'rgba(255,150,80,.24)':blue?'rgba(160,120,255,.17)':day?'rgba(150,205,255,.16)':'rgba(255,235,190,.07)');
   const tint=T<=0?'cold':T>=28?'hot':'';
   const frost=(T<=1&&(hum>=85||pr>0||kind==='snow'||kind==='fog'))||kind==='snow'&&T<=2;
-  const key=kind+day+heavy+Math.round(wind/10)+gold+tint+frost;if(key===skyKey)return;skyKey=key;
+  const key=kind+day+heavy+Math.round(wind/10)+gold+blue+tint+frost;if(key===skyKey)return;skyKey=key;
   const G={clear:['#2b86d1,#79c1ee','#07122a,#1b3263'],partly:['#3b88c4,#9ccbe8','#0b1730,#24395e'],cloudy:['#5b7484,#93a8b4','#141d27,#2d3a46'],
     fog:['#7a8a93,#b9c4c9','#1d252b,#3c474e'],rain:['#33495a,#62788a','#0f1820,#26343f'],storm:['#1a222c,#3b4654','#090d12,#1e2630'],snow:['#8aa0b1,#cad7e0','#1e2833,#3d4b58']};
   const GOLD={dawn:{clear:'#3c5b93,#c98fae 55%,#f7c27e',partly:'#4a6392,#c89aaf 55%,#f2c48e',cloudy:'#56677e,#a8909d 60%,#d9b08e'},
               dusk:{clear:'#2a2c66,#b4618a 50%,#f2955a',partly:'#34396c,#ad6a8c 52%,#ee9c66',cloudy:'#3d4459,#8c6c7e 58%,#c98f6e'}};
-  const bg='linear-gradient(180deg,'+(gold?GOLD[gold][kind]:G[kind][day?0:1])+')';el.style.background=bg;
+  // blauwe uur: diepblauw met een paarse gloed aan de horizon
+  const BLUE={clear:'#0b1238,#2d3577 55%,#8a5f93',partly:'#101a3c,#353b78 55%,#86628f',cloudy:'#141a30,#33365a 60%,#5e4c68',fog:'#1a2030,#3a3d55 60%,#5a5268',rain:'#121826,#2a3048 60%,#4a4560',snow:'#1c2438,#3e4565 60%,#6d6585'};
+  const bg='linear-gradient(180deg,'+(gold?GOLD[gold][kind]:blue?BLUE[kind]:G[kind][day?0:1])+')';el.style.background=bg;
   const H=el.offsetHeight||el.parentElement.offsetHeight||320,r=Math.random,out=[];
   el.style.setProperty('--fall',(H+60)+'px');
+  // maan met de echte schijngestalte (op het zuidelijk halfrond gespiegeld)
+  const moonI=op=>{const m=moon(now.getTime());if(m.pct<3)return'';const k=m.pct/100,R=10,rx=(Math.abs(1-2*k)*R).toFixed(2),flip=(m.age<14.765)!==(st.lat>=0);
+    return `<i class="k-moonp" style="opacity:${op}"><svg viewBox="-12 -12 24 24"><circle r="10" fill="rgba(200,215,235,.10)"/><path d="M0 -10A10 10 0 0 1 0 10A${rx} 10 0 0 ${k<.5?0:1} 0 -10Z" fill="#f3f0d8"${flip?' transform="scale(-1,1)"':''}/></svg></i>`};
+  const ns=n=>{for(let i=0;i<n;i++)out.push(`<i class="k-star" style="left:${r()*100}%;top:${r()*80}%;animation-delay:${r()*3}s;opacity:${(blue?.2:.4)+r()*(blue?.4:.6)}"></i>`)};
   if(kind==='clear'||kind==='partly'){
-    out.push(day?'<i class="k-sun"></i>':'<i class="k-moon"></i>');
-    if(!day)for(let i=0;i<45;i++)out.push(`<i class="k-star" style="left:${r()*100}%;top:${r()*85}%;animation-delay:${r()*3}s;opacity:${.4+r()*.6}"></i>`);
-  }else if(!day&&kind==='cloudy')for(let i=0;i<15;i++)out.push(`<i class="k-star" style="left:${r()*100}%;top:${r()*60}%;opacity:.3"></i>`);
+    out.push(day?'<i class="k-sun"></i>':moonI(1));
+    if(!day)ns(blue?15:45);
+  }else if(!day&&kind==='cloudy'){out.push(moonI(.45));for(let i=0;i<15;i++)out.push(`<i class="k-star" style="left:${r()*100}%;top:${r()*60}%;opacity:.3"></i>`)}
   if(gold){const hh0=el.parentElement.offsetHeight||300;const i=out.findIndex(x=>x.includes('k-sun')||x.includes('k-moon'));const sun=`<i class="k-sun gold ${gold}" style="top:${hh0-170}px"></i>`;if(i>=0)out[i]=sun;else out.push(sun)}
   if(tint)out.push(`<i class="k-tint ${tint}"></i>`);
   if(frost){const hh=el.parentElement.offsetHeight||300;out.push(`<i class="k-frost" style="top:${hh-54}px"></i>`)}
