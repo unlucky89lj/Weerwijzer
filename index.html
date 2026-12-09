@@ -55,7 +55,9 @@ header:has(.opts[open]){overflow:visible}
 .alerts .alg{font-size:13px;font-weight:600;text-decoration:underline;opacity:.85}
 .alerts .al::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#1a0a02;margin-right:8px;vertical-align:2px}
 .week,.air{grid-column:span 12}
-.plan{grid-column:span 12}.plc{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.plan{grid-column:span 12}.klim{grid-column:span 12}
+.kls{display:flex;height:96px;border-radius:10px;overflow:hidden}.kls i{flex:1;display:block;min-width:0}.kls i:hover{outline:2px solid #fff;outline-offset:-2px}
+.klx{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--muted)}.klx b{color:var(--ink)}.plc{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .plc button{border:1px solid var(--line);background:var(--tile);color:var(--ink);padding:6px 12px;border-radius:16px;font:600 13px Archivo,sans-serif;cursor:pointer}
 .plc button[aria-pressed=true]{background:#9fe3ff;border-color:#9fe3ff;color:#061420}
 .plb{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}
@@ -492,6 +494,11 @@ iframe{background:rgba(255,255,255,.04)}
     <h2>UV, luchtkwaliteit en pollen<small id="airsrc">Open-Meteo</small></h2>
     <div class="ag" id="ag"><p>Laden…</p></div>
     <p class="note">Pollen zijn alleen beschikbaar voor Europa, en alleen in het seizoen dat ze vliegen.</p>
+  </section>
+  <section class="card klim" id="klimaat">
+    <h2>Klimaatstreepjes<small id="klsrc">Open-Meteo (ERA5)</small></h2>
+    <div class="kls" id="kls" role="img" aria-label="Klimaatstreepjes"><p>Laden…</p></div>
+    <div class="klx" id="klx"></div>
   </section>
   <section class="card wmaps" id="kaarten">
     <h2>Weerkaarten nu<small id="gsrc" title="De kaart gebruikt het ECMWF-model, &quot;Nu in&quot; het beste model voor jouw plek. Daardoor kunnen de getallen een paar graden verschillen. Plaatsnamen: GeoNames (CC-BY)">ECMWF-model, net als Windy · kan afwijken van "Nu in"</small></h2>
@@ -1186,6 +1193,26 @@ function plDraw(){if(!PLD)return;const A=PLA.find(a=>a[0]===plAct)||PLA[0],k=A[0
   $('plg').innerHTML=g;$('plsrc').textContent='Open-Meteo · '+st.n+' · beste momenten om te '+A[1].toLowerCase().replace('bbq / terras','barbecueën').replace('was buiten','wassen')}
 $('plc').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(!b)return;plAct=b.dataset.pl;try{localStorage.setItem('wa-plan',plAct)}catch(_){}plDraw()});
 
+
+/* ---------- Klimaatstreepjes: jaargemiddelde temperatuur sinds 1950, afwijking van 1961-1990 (blauw = kouder, rood = warmer) ---------- */
+const KLC=['#08306b','#08519c','#2171b5','#4292c6','#6baed6','#9ecae1','#c6dbef','#deebf7','#fee0d2','#fcbba1','#fc9272','#fb6a4a','#ef3b2c','#cb181d','#a50f15','#67000d'];
+async function klimaat(){
+  const ly=new Date().getFullYear()-1,key=(Math.round(st.lat*4)/4)+','+(Math.round(st.lon*4)/4);
+  try{let c=null;try{c=JSON.parse(localStorage.getItem('wa-klim'))}catch(e){}
+    if(!c||c.k!==key||c.ly!==ly){
+      // eenmalig per plek per jaar: alle dagen sinds 1950 (± 0,5 MB), daarna alleen de jaargemiddelden bewaren
+      const r=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${st.lat}&longitude=${st.lon}&start_date=1950-01-01&end_date=${ly}-12-31&daily=temperature_2m_mean&timezone=auto`);if(!r.ok)throw 0;const d=(await r.json()).daily;
+      const Y={};d.time.forEach((t,i)=>{const v=d.temperature_2m_mean[i];if(v==null)return;const y=+t.slice(0,4);(Y[y]=Y[y]||[0,0]);Y[y][0]+=v;Y[y][1]++});
+      c={k:key,ly,y:Object.entries(Y).filter(([,a])=>a[1]>=360).map(([y,a])=>[+y,Math.round(a[0]/a[1]*100)/100])};
+      try{localStorage.setItem('wa-klim',JSON.stringify(c))}catch(e){}}
+    const Y=c.y,ref=Y.filter(a=>a[0]>=1961&&a[0]<=1990).map(a=>a[1]),m=ref.reduce((x,v)=>x+v,0)/ref.length,sd=Math.sqrt(ref.reduce((x,v)=>x+(v-m)**2,0)/ref.length)||.5;
+    $('kls').innerHTML=Y.map(([y,v])=>{const k=Math.max(0,Math.min(15,Math.floor(((v-m)/(2.6*sd)+1)/2*16)));return `<i style="background:${KLC[k]}" title="${y}: ${nl(v,1)}° (${v>=m?'+':''}${nl(v-m,1)}°)"></i>`}).join('');
+    const last=Y.slice(-10).map(a=>a[1]),l10=last.reduce((x,v)=>x+v,0)/last.length,hot=Y.reduce((a,b)=>b[1]>a[1]?b:a),cold=Y.reduce((a,b)=>b[1]<a[1]?b:a);
+    $('klx').innerHTML=`<span>${Y[0][0]}</span><span>1961–1990 gemiddeld <b>${nl(m,1)}°</b></span><span>laatste 10 jaar <b>${nl(l10,1)}°</b> (${l10>=m?'+':''}${nl(l10-m,1)}°)</span><span>warmste jaar <b>${hot[0]}</b> (${nl(hot[1],1)}°) · koudste <b>${cold[0]}</b> (${nl(cold[1],1)}°)</span><span>${Y[Y.length-1][0]}</span>`;
+    $('kls').setAttribute('aria-label',`Klimaatstreepjes ${st.n}: gemiddeld ${nl(m,1)} graden in 1961 tot 1990, ${nl(l10,1)} graden de laatste 10 jaar`);
+    $('klsrc').textContent='Open-Meteo (ERA5) · '+st.n+' · elk streepje is één jaar';
+  }catch(e){$('kls').innerHTML='<p class="err">De klimaatgegevens konden niet geladen worden.</p>'}}
+
 /* ---------- UV, lucht, pollen ---------- */
 async function air(){
   const P=[['grass_pollen','Graspollen',[10,50,200]],['birch_pollen','Berkenpollen',[10,100,500]],['alder_pollen','Elzenpollen',[10,100,500]],['mugwort_pollen','Bijvoet',[10,50,200]],['olive_pollen','Olijf',[10,100,500]],['ragweed_pollen','Ambrosia',[5,20,100]]];
@@ -1374,8 +1401,8 @@ function holoPick(e){const el=e.target.closest('[data-c]');if(!el||!HO)return;if
   const c=HO.C[+el.dataset.c];if(!c)return;st={...st,n:c.n,lat:c.la,lon:c.lo,f1:null};go();scrollTo({top:0,behavior:'smooth'})}
 ['click','keydown'].forEach(t=>{$('holabs').addEventListener(t,holoPick);$('horank').addEventListener(t,holoPick)});
 
-function all(){holo();weather();gdacs();quakes();hurricanes();raceWeekend();week();planner();air();world();$('dt').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('upd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
-function go(){save();head();maps();holo();weather();drawMap();gLoad();raceWeekend();week();planner();air();hurricanes()}
+function all(){holo();weather();gdacs();quakes();hurricanes();raceWeekend();week();planner();klimaat();air();world();$('dt').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});$('upd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
+function go(){save();head();maps();holo();weather();drawMap();gLoad();raceWeekend();week();planner();klimaat();air();hurricanes()}
 
 $('places').addEventListener('click',e=>{
   const v=e.target.closest('[data-v]'),x=e.target.closest('[data-x]');
