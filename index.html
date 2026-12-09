@@ -1276,15 +1276,22 @@ async function strand(){
     $('zeb').innerHTML=B.map((b,i)=>{const mc=M[i].current||{},wc=W[i].current||{},hs=M[i].hourly||{time:[],sea_level_height_msl:[]};
       // getij: eerstvolgende hoog- en laagwater uit de zeespiegel per uur
       const nowS=mc.time?mc.time.slice(0,13):'',L=hs.sea_level_height_msl,T=hs.time;let hw=null,lw=null;
-      for(let j=1;j<L.length-1;j++){if(T[j].slice(0,13)<nowS||L[j]==null)continue;if(!hw&&L[j]>=L[j-1]&&L[j]>L[j+1])hw=T[j];if(!lw&&L[j]<=L[j-1]&&L[j]<L[j+1])lw=T[j];if(hw&&lw)break}
+      // tijd tot op de minuut: parabool door het uur van de top en de uren ervoor en erna; hoogte in cm t.o.v. gemiddeld zeeniveau
+      const pk=j=>{const a=L[j-1],b=L[j],c=L[j+1],q=a-2*b+c,o=q?Math.max(-.5,Math.min(.5,(a-c)/(2*q))):0,t=new Date(T[j]);t.setMinutes(Math.round(o*60));
+        return{t:String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),h:Math.round((b-(a-c)*o/4)*100),ms:t.getTime()}};
+      // alleen echte toppen (hoogste/laagste over 5 uur, boven/onder het gemiddelde) en alleen tijden die nog komen
+      const LV=L.filter(v=>v!=null),avg=LV.reduce((x,v)=>x+v,0)/(LV.length||1),nowD=Date.now();
+      for(let j=2;j<L.length-2;j++){const w=L.slice(j-2,j+3);if(w.some(v=>v==null))continue;
+        if(!hw&&L[j]===Math.max(...w)&&L[j]>avg){const p=pk(j);if(p.ms>=nowD)hw=p}
+        if(!lw&&L[j]===Math.min(...w)&&L[j]<avg){const p=pk(j);if(p.ms>=nowD)lw=p}if(hw&&lw)break}
       const t=wc.temperature_2m,g=wc.wind_gusts_10m||0,wh=mc.wave_height,sst=mc.sea_surface_temperature,rain=(wc.precipitation||0)>0.1||wc.weather_code>=51;
       const sc=Math.round(Math.max(0,Math.min(10,10-tPen(t,18,28)/1.4-Math.max(0,g-25)/5-(rain?3:0)-(wh>1.5?1:0))));
       const notes=[sst!=null?(sst<14?'zwemmen: koud water':sst<18?'zwemmen: fris':'zwemmen: lekker'):'',wh>=1&&mc.wave_period>=6?'golven goed voor surfen':'',g>=50?'harde wind: stuifzand':''].filter(Boolean).join(' · ');
       return `<div><h3>${esc(b.n)}<small>${Math.round(b.km)} km · strandscore <b class="bs ${sCls(sc)}">${sc}/10</b></small></h3><div class="zg">
         <span><b>${sst!=null?nl(sst,1)+'°':'–'}</b>zeewater</span><span><b>${t!=null?nl(t,0)+'°':'–'}</b>lucht (voelt ${nl(wc.apparent_temperature,0)}°)</span>
         <span><b>${wh!=null?nl(wh,1)+' m':'–'}</b>golven${mc.wave_period?' · '+nl(mc.wave_period,0)+' s':''}</span><span><b>${Math.round(wc.wind_speed_10m||0)} km/u</b>wind uit ${dir(wc.wind_direction_10m||0)} · stoten ${Math.round(g)}</span>
-        <span><b>${hw?hw.slice(11,16):'–'}</b>hoogwater</span><span><b>${lw?lw.slice(11,16):'–'}</b>laagwater</span></div>${notes?`<p>${notes}</p>`:''}</div>`}).join('');
-    $('zesrc').textContent='Open-Meteo · de 3 stranden het dichtst bij '+st.n+' · getij per uur, geschat';
+        <span><b>${hw?hw.t:'–'}</b>hoogwater${hw?' · '+(hw.h>0?'+':'')+hw.h+' cm':''}</span><span><b>${lw?lw.t:'–'}</b>laagwater${lw?' · '+(lw.h>0?'+':'')+lw.h+' cm':''}</span></div>${notes?`<p>${notes}</p>`:''}</div>`}).join('');
+    $('zesrc').textContent='Open-Meteo · de 3 stranden het dichtst bij '+st.n+' · getij berekend uit een zeemodel (geen officiële getijtabel)';
   }catch(e){$('zeb').innerHTML='<p class="err">De zeegegevens konden niet geladen worden.</p>'}}
 
 document.addEventListener('click',e=>{const b=e.target.closest('#xmore');if(!b)return;const x=$('xtra'),sh=!x.classList.toggle('short');
