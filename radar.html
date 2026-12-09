@@ -251,6 +251,7 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
 .tilt .hbeam i{height:84px}
 .ringlab{color:#bff0ff;text-shadow:0 0 6px rgba(111,211,255,.8),0 0 3px #000,0 0 3px #000}
 @media(prefers-reduced-motion:reduce){.hbeam b{animation:none;opacity:.6}}
+.nightmap .leaflet-labels-pane{opacity:.62}
 </style>
 </head>
 <body>
@@ -277,6 +278,7 @@ input[type=range]{width:100%;accent-color:var(--alarm)}
       <div class="tilthint">Schuine kijk: alleen kijken. Zet hem uit om de kaart te verslepen.</div>
       <div class="tools" role="toolbar" aria-label="Kaartopties">
         <button id="tBase" type="button" aria-pressed="false" aria-label="Satellietfoto"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg><span>Satellietfoto</span></button>
+        <button id="tNight" type="button" aria-pressed="false" aria-label="Nachtlichten"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><circle cx="9" cy="14" r="1" fill="currentColor"/><circle cx="13" cy="17" r=".8" fill="currentColor"/><circle cx="12" cy="11" r=".7" fill="currentColor"/></svg><span>Nachtlichten (ver uitgezoomd)</span></button>
         <button id="tIr" type="button" aria-pressed="false" aria-label="Wolken (Meteosat)"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 18z"/></svg><span>Wolken (Meteosat)</span></button>
         <button id="tLi" type="button" aria-pressed="true" aria-label="Bliksem"><svg viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6.5l-1.5 8.5 9-11.5H12z"/></svg><span>Bliksem (laatste 10 min)</span></button>
         <button id="tSt" type="button" aria-pressed="true" aria-label="Orkanen en cyclonen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M4.5 10C6 4.5 14 3 18.5 7.5M19.5 14C18 19.5 10 21 5.5 16.5"/></svg><span>Orkanen en cyclonen</span></button>
@@ -391,8 +393,12 @@ const baseSat=L.tileLayer(ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNa
 const labDark=L.tileLayer(ESRI+'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:18,pane:'labels'});
 const labSat=L.tileLayer(ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:18,pane:'labels'});
 const ir=L.tileLayer.wms('https://view.eumetsat.int/geoserver/ows',{layers:'msg_fes:ir108',format:'image/png',transparent:true,version:'1.3.0',opacity:.5,attribution:'Meteosat &copy; EUMETSAT',zIndex:4});
-function setBase(){[baseDark,baseSat,labDark,labSat].forEach(l=>map.removeLayer(l));(opt.sat?baseSat:baseDark).addTo(map);(opt.sat?labSat:labDark).addTo(map);
-  $('tBase').setAttribute('aria-pressed',opt.sat);
+// nachtlichten: NASA Black Marble (steden bij nacht, gratis, zonder sleutel). Scherp tot zoom 8; dichterbij vanzelf de donkere kaart
+const baseNight=L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png',{maxNativeZoom:8,maxZoom:18,attribution:'Nachtlichten &copy; NASA'});
+const NZ=8;
+function setBase(){const nt=opt.night&&!opt.sat&&map.getZoom()<=NZ;
+  [baseDark,baseSat,baseNight,labDark,labSat].forEach(l=>map.removeLayer(l));(opt.sat?baseSat:nt?baseNight:baseDark).addTo(map);(opt.sat||nt?labSat:labDark).addTo(map);
+  $('tBase').setAttribute('aria-pressed',opt.sat);$('tNight').setAttribute('aria-pressed',!!opt.night);document.body.classList.toggle('nightmap',nt);
   if(opt.ir)ir.addTo(map);else map.removeLayer(ir);$('tIr').setAttribute('aria-pressed',opt.ir)}
 setBase();
 
@@ -735,7 +741,10 @@ $('st2').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('li
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&opt.li)liLoop()});
 
 /* ---------- gereedschap ---------- */
-$('tBase').addEventListener('click',()=>{opt.sat=!opt.sat;saveOpt();setBase()});
+$('tBase').addEventListener('click',()=>{opt.sat=!opt.sat;if(opt.sat)opt.night=false;saveOpt();setBase()});
+$('tNight').addEventListener('click',()=>{opt.night=!opt.night;if(opt.night)opt.sat=false;saveOpt();setBase()});
+// bij in- en uitzoomen alleen wisselen als de grens van zoom 8 gepasseerd wordt
+let nWas=map.getZoom()<=NZ;map.on('zoomend',()=>{const n=map.getZoom()<=NZ;if(n!==nWas){nWas=n;if(opt.night&&!opt.sat)setBase()}});
 $('tIr').addEventListener('click',()=>{opt.ir=!opt.ir;saveOpt();setBase()});
 $('tRing').addEventListener('click',()=>{opt.ring=!opt.ring;saveOpt();drawHome()});
 function setTilt(){document.body.classList.toggle('tilt',opt.tilt);$('tTilt').setAttribute('aria-pressed',opt.tilt);
