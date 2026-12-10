@@ -274,6 +274,7 @@ body.calm .k-drop,body.calm .k-flake,body.calm .k-flash{display:none}
 .yday{font-size:13px;opacity:.8;margin-top:2px}
 .xtra{display:grid;gap:6px;margin:10px 0}
 .xr{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.35}.xr[hidden]{display:none}
+.xr input.vt{width:auto;min-height:0;padding:1px 4px;margin:0 2px;font:inherit;font-size:13px;color:#cfefff;background:rgba(127,232,255,.08);border:1px solid rgba(127,232,255,.3);border-radius:6px;color-scheme:dark;vertical-align:baseline}.xr .kq{display:block;font-size:12px;opacity:.6}.xr .tl{white-space:nowrap}
 .xi{flex:none;width:22px;height:22px;opacity:.85}.xi svg{width:22px;height:22px}
 .hy{font-size:12.5px;color:var(--muted)}
 .bs{display:inline-block;padding:0 7px;border-radius:9px;font-weight:800}
@@ -848,11 +849,11 @@ async function extras(c,h,m){
   x.innerHTML=(pt?row(PI[pt[0]],'<b>'+pt[1]+'</b>','ptype'):'')+row(I.rain,rainLine(c,h,m))+row(I.cl,clothes(c.apparent_temperature,c.wind_gusts_10m,rainSoon))+
     row(I.bike,`Fietsweer nu <b class="bs ${sCls(nowS)}">${nowS}/10</b>`+(best&&best.s>nowS?` · beste moment ${hm(best.t)} (${best.s}/10)`:''))+
     row(I.run,`Loopweer nu <b class="bs ${sCls(nowR)}">${nowR}/10</b>`+(rWhy&&nowR<7?` (${rWhy})`:'')+(rBest&&rBest.s>nowR?` · beste moment ${hm(rBest.t)} (${rBest.s}/10)`:''))+
-    `<div class="xr" id="thund" hidden></div><div class="xr x2" id="sunset" hidden></div><div class="xr x2" id="nightx" hidden></div><div class="xr x2" id="hist" hidden></div>`+
+    `<div class="xr" id="thund" hidden></div><div class="xr" id="ruit" hidden></div><div class="xr" id="glad" hidden></div><div class="xr" id="kerst" hidden></div><div class="xr x2" id="sunset" hidden></div><div class="xr x2" id="nightx" hidden></div><div class="xr x2" id="hist" hidden></div>`+
     `<div class="xr x2" id="sunmoon">${'<span class="xi" aria-hidden="true">'+I.sun+'</span>'}<span>Zon en maan laden…</span></div>`+
     `<button type="button" class="xmore" id="xmore" aria-expanded="false">Meer: zon, sterren, vroeger</button>`+(window.POLH||'');
   x.classList.toggle('short',localStorage.getItem('wa-xmore')!=='1');$('xmore').setAttribute('aria-expanded',String(!x.classList.contains('short')));$('xmore').textContent=x.classList.contains('short')?'Meer: zon, sterren, vroeger':'Minder';
-  thunder().catch(()=>{});
+  thunder().catch(()=>{});winter().catch(()=>{});
   // noorderlicht: Kp-verwachting van NOAA (los, mag mislukken)
   const kpP=fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r=>r.ok?r.json():null).catch(()=>null);
   try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&hourly=temperature_2m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,is_day&daily=sunrise,sunset,daylight_duration,temperature_2m_max&past_days=1&forecast_days=2&timezone=auto`);
@@ -1272,6 +1273,51 @@ async function thunder(){const e=$('thund');if(!e)return;
   const bars=R.map((v,i)=>`<rect x="${i*5}" y="${18-Math.max(1.5,v/100*18)}" width="4" height="${Math.max(1.5,v/100*18)}" rx="1" fill="${v<15?'rgba(159,227,255,.35)':v<35?'#ffd166':v<60?'#ff9a5c':'#ff5d5d'}"><title>${h.time[i].slice(11,16)}: ${v}%</title></rect>`).join('');
   e.innerHTML=`<span class="xi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 8-12h-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span>Onweer komende 24 uur: <b class="tl t${lv}">${LV[lv]}</b>${lv?` · tot ${mx}% rond ${at}`:''}${lv?`<svg class="tbar" viewBox="0 0 120 18" role="img" aria-label="Kans op onweer per uur">${bars}</svg>`:''}</span>`;e.hidden=!lv;
   if(R.slice(0,3).some(v=>v>=50))notify(['Onweer verwacht rond '+at+' in '+st.n])}
+
+/* ---------- Winter: ruitkrabben en gladheid bij vertrek, kans op witte kerst ---------- */
+let WD=null;
+const WIC={ruit:'<svg viewBox="0 0 24 24"><path d="M4 15 6 9a2 2 0 0 1 2-1.5h8A2 2 0 0 1 18 9l2 6M3 15h18v4H3zM7 19v2M17 19v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 11l2-2M12 12l3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  glad:'<svg viewBox="0 0 24 24"><path d="M5 20 9 4M19 20 15 4M12 6v2M12 11v2M12 16v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  kerst:'<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
+function wSeason(){const n=new Date(),m=n.getMonth(),d=n.getDate();return m>=10||m<=2||(m===9&&d>=15)||(m===3&&d<=15)}
+async function winter(){if(!$('ruit'))return;
+  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&hourly=temperature_2m,dew_point_2m,cloud_cover,wind_speed_10m,precipitation,snowfall,snow_depth,weather_code,soil_temperature_0cm&past_hours=14&forecast_hours=48&timezone=auto&wind_speed_unit=kmh`);if(!r.ok)throw 0;WD=(await r.json()).hourly;wDraw()}catch(e){}
+  kerst().catch(()=>{})}
+function wDraw(){const h=WD,R=$('ruit'),G=$('glad');if(!h||!R||!G)return;
+  const dep=localStorage.getItem('wa-vertrek')||'07:30',[dh,dm]=dep.split(':').map(Number),now=new Date(),D=new Date(now);D.setHours(dh,dm,0,0);
+  const tom=D<=now;if(tom)D.setDate(D.getDate()+1);
+  const ds=D.getFullYear()+'-'+String(D.getMonth()+1).padStart(2,'0')+'-'+String(D.getDate()).padStart(2,'0'),k=h.time.indexOf(ds+'T'+String(dh).padStart(2,'0')+':00');if(k<0)return;
+  const dag=tom?'morgen':'vandaag',lv4=['t0','t1','t2','t3'],sum=(a,i,j)=>a.slice(Math.max(0,i),j+1).reduce((s,v)=>s+(v||0),0);
+  // ruit: glas koelt bij heldere lucht en weinig wind een paar graden verder af dan de lucht; rijp als het glas onder nul en onder het dauwpunt komt
+  const from=Math.max(0,k-13);
+  let P=0,gMin=99,gAt=k;for(let i=from;i<=k;i++){const T=h.temperature_2m[i],cl=h.cloud_cover[i]??50,ws=h.wind_speed_10m[i]??10,rad=(1-cl/100)*(ws<6?3.5:ws<12?2.5:ws<20?1.2:.5),g=T-rad;
+    const cold=Math.min(1,Math.max(0,(1.5-g)/3.5)),dd=T-h.dew_point_2m[i],wet=sum(h.precipitation,i-3,i)>0&&g<=0?1:dd<=1?1:dd>=6?.15:1-(dd-1)/5*.85,p=cold*wet;
+    if(p>P)P=p;if(g<gMin){gMin=g;gAt=i}}
+  P=Math.round(P*100);const snowCar=sum(h.snowfall,from,k)>=.2||(h.snow_depth[k]||0)>=.01,rl=P<15?0:P<40?1:P<70?2:3;
+  R.innerHTML=`<span class="xi" aria-hidden="true">${WIC.ruit}</span><span>Ruit krabben ${dag} ${dep}: <b class="tl ${lv4[rl]}">${rl?'kans '+P+'%':'niet nodig'}</b>${gMin<2?` · ruit tot ${nl(gMin)}° rond ${hm(h.time[gAt])}`:''}${snowCar?' · <b>sneeuw van de auto vegen</b>':''}</span>`;
+  // gladheid: wegdek (bodem 0 cm) rond vertrek, natte weg of neerslag erbij
+  const w0=Math.max(0,k-1),w1=Math.min(h.time.length-1,k+1),S=h.soil_temperature_0cm.slice(w0,w1+1),minS=Math.min(...S),T=h.temperature_2m[k];
+  const wetPrev=sum(h.precipitation,k-6,w1)>=.1,falling=sum(h.precipitation,w0,w1)>=.1,iz=h.weather_code.slice(w0,w1+1).some(x=>[56,57,66,67].includes(x)),sf=sum(h.snowfall,w0,w1)>0,sd=(h.snow_depth[k]||0)>=.01,rijp=minS<=0&&h.dew_point_2m[k]>=minS-.5;
+  let g=[0,'geen gladheid'];
+  if(iz)g=[3,'ijzel, zeer glad'];else if(sf)g=[3,'sneeuw, glad'];else if(minS<=0&&falling)g=[3,'neerslag op bevroren weg'];
+  else if(sd&&minS<=.5)g=[2,'sneeuw op de weg'];else if(minS<=0&&wetPrev)g=[2,'natte weg vriest op'];
+  else if(rijp)g=[1,'rijp, plaatselijk glad'];else if(minS<=1.5&&wetPrev)g=[1,'let op, weg rond het vriespunt'];
+  G.innerHTML=`<span class="xi" aria-hidden="true">${WIC.glad}</span><span>Gladheid bij vertrek ${dag} <input type="time" class="vt" id="vtijd" value="${dep}" aria-label="Vertrektijd">: <b class="tl ${lv4[g[0]]}">${g[1]}</b> · wegdek ${nl(minS)}°, lucht ${nl(T)}°</span>`;
+  const show=wSeason();R.hidden=!(show||rl||snowCar);G.hidden=!(show||g[0]);
+  $('vtijd').addEventListener('change',e=>{if(!e.target.value)return;localStorage.setItem('wa-vertrek',e.target.value);wDraw()})}
+async function kerst(){const e=$('kerst');if(!e)return;const n=new Date(),y=n.getFullYear();if(n.getMonth()!==11||n.getDate()>26){e.hidden=true;return}
+  // vroeger: ERA5 sneeuwdek op 25 of 26 december, 1991-2025, per plek onthouden
+  const key=(Math.round(st.lat*4)/4)+','+(Math.round(st.lon*4)/4);let c=null;try{c=JSON.parse(localStorage.getItem('wa-kerst'))}catch(x){}
+  const cP=c&&c.k===key?Promise.resolve(c):(async()=>{try{const d=(await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${st.lat}&longitude=${st.lon}&start_date=1991-12-25&end_date=2025-12-26&daily=snow_depth_max&timezone=auto`).then(r=>r.json())).daily;
+    const Y={};d.time.forEach((t,i)=>{if(/-12-2[56]$/.test(t)){const yy=t.slice(0,4);Y[yy]=Math.max(Y[yy]||0,d.snow_depth_max[i]||0)}});const ys=Object.keys(Y);
+    const o={k:key,w:ys.filter(yy=>Y[yy]>=.01).length,n:ys.length};try{localStorage.setItem('wa-kerst',JSON.stringify(o))}catch(x){}return o}catch(x){return null}})();
+  // nu: alle ensemble-leden van GFS en ECMWF die tot kerst rekenen, sneeuwdek om 9 of 15 uur op een kerstdag (tegelijk opgehaald; vroeger-cijfer komt erbij zodra het binnen is)
+  let mem=0,wit=0;await Promise.all(['gfs_seamless','ecmwf_ifs025'].map(async m=>{try{const h=(await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${st.lat}&longitude=${st.lon}&hourly=snow_depth&models=${m}&start_date=${y}-12-25&end_date=${y}-12-26&timezone=auto`).then(r=>r.json())).hourly;
+    Object.keys(h||{}).filter(x=>x.startsWith('snow_depth')).forEach(x=>{const v=[9,15,33,39].map(i=>h[x][i]).filter(v=>v!=null);if(v.length){mem++;if(Math.max(...v)>=.01)wit++}})}catch(x){}}));
+  const draw=c=>{const dl=Math.round((new Date(y,11,25)-new Date(y,n.getMonth(),n.getDate()))/864e5),pct=mem>=10?Math.round(wit/mem*100):null,lv=pct==null?0:pct<10?0:pct<30?1:pct<60?2:3;
+  const when=dl>0?`nog ${dl} ${dl===1?'dag':'dagen'}`:'vandaag';const old=c?`vroeger ${c.w} van de ${c.n} jaar wit`:'';
+  e.innerHTML=`<span class="xi" aria-hidden="true">${WIC.kerst}</span><span>Witte kerst (${when}): `+(pct!=null?`<b class="tl t${lv}">kans ${pct}%</b> volgens ${mem} modelberekeningen${old?' · '+old:''}`:old?`te ver voor de modellen · ${old}`:'gegevens laden…')+` <small class="kq">Sneeuw op de grond op 25 of 26 december.</small></span>`;e.hidden=false};
+  draw(null);const c2=await cP;if(c2)draw(c2)}
 
 
 /* ---------- Strand en zee: de 3 stranden het dichtst bij je plek (zeewater, golven, getij, wind en strandscore) ---------- */
