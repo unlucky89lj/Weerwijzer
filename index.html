@@ -395,10 +395,9 @@ iframe{background:rgba(255,255,255,.04)}
 .hfly{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px}.hfly button{border:1px solid rgba(127,232,255,.3);background:rgba(127,232,255,.06);color:#cfe3ee;padding:4px 10px;border-radius:14px;font:600 12px Archivo,sans-serif;cursor:pointer}.hfly button[aria-pressed=true]{border-color:#9fe3ff;color:#fff;background:rgba(127,232,255,.2)}
 .hbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.hbar .hmode{margin:0 0 6px}
 .hoplane .ht{position:absolute;width:256px;height:256px;display:block}
-#hocloud{position:absolute;left:0;top:0;width:1024px;height:1280px;filter:url(#hclf);opacity:.6;pointer-events:none}.m-nt #hocloud{opacity:.3}.m-glas #hocloud{opacity:.45}
+#hocloud{position:absolute;left:0;top:0;width:1024px;height:1280px;opacity:.6;pointer-events:none}.m-nt #hocloud{opacity:.3}.m-glas #hocloud{opacity:.45}
 #hobase,#horain,#hoanc{position:absolute;inset:0}#horain{opacity:.85}#hoanc i{position:absolute;width:2px;height:2px}
-.hotint{position:absolute;inset:0;background:#3a8fd0;mix-blend-mode:color;opacity:0}
-#hohi{position:absolute;inset:0}#hohi .ht{width:128px;height:128px}.m-nt #hohi{display:none}.m-glas #hobase .ht,.m-glas #hohi .ht{filter:grayscale(1) brightness(1.25) contrast(1.9)}.m-glas .hotint{opacity:1}.m-glas .hotint::after{content:"";position:absolute;inset:0;background:rgba(5,12,24,.45)}
+#hohi{position:absolute;inset:0}.m-nt #hohi{display:none}#hobase canvas,#hohi canvas{position:absolute;display:block}
 .holabs{position:absolute;inset:0;pointer-events:none}
 .hl{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;outline:none}
 .hl b{display:flex;align-items:center;gap:6px;background:rgba(9,18,32,.88);border:1px solid rgba(127,232,255,.45);border-radius:10px;padding:3px 9px;font:700 16px/1.2 Rajdhani,Archivo,sans-serif;color:#fff;white-space:nowrap}
@@ -510,7 +509,7 @@ iframe{background:rgba(255,255,255,.04)}
     <div class="hob">
       <div class="hol"><div class="hot" id="hot">–</div><div class="hrg" id="hrg"></div></div>
       <div class="hom"><div class="hbar"><div class="hfly" role="group" aria-label="Vlieg naar"><button type="button" data-fly="nl" aria-pressed="true">Heel NL</button><button type="button" data-fly="rs">Randstad</button><button type="button" data-fly="wd">Wadden</button><button type="button" data-fly="zl">Zuid-Limburg</button><button type="button" data-fly="me">Mijn plek</button></div><div class="hmode" role="group" aria-label="Kaartstand"><button type="button" data-hm="auto" aria-pressed="true">Auto</button><button type="button" data-hm="glas" aria-pressed="false">Nachtglas</button><button type="button" data-hm="sat" aria-pressed="false">Satelliet</button><button type="button" data-hm="nt" aria-pressed="false">Nacht</button><button type="button" id="hwolk" aria-pressed="true">Wolken</button></div></div>
-        <div class="hostage" id="hostage" role="group" aria-label="Kaart van Nederland met de temperatuur per stad"><div class="hoplane" id="hoplane"><div id="hobase"></div><div id="hohi"></div><div class="hotint"></div><img id="hocloud" alt="" hidden><div id="horain"></div><div id="hoanc"></div></div><div class="holabs" id="holabs"></div></div>
+        <div class="hostage" id="hostage" role="group" aria-label="Kaart van Nederland met de temperatuur per stad"><div class="hoplane" id="hoplane"><div id="hobase"></div><div id="hohi"></div><canvas id="hocloud" width="256" height="320" hidden></canvas><div id="horain"></div><div id="hoanc"></div></div><div class="holabs" id="holabs"></div></div>
         <small class="hcred">Beeld © Esri, NASA · wolken © EUMETSAT · buien © RainViewer</small><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hclf" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 0 0 0 0"/><feGaussianBlur stdDeviation="5"/></filter></svg>
         <div class="htl"><button id="hoplay" type="button" aria-label="Komende 12 uur afspelen"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><input id="hoh" type="range" min="0" max="12" value="0" aria-label="Uur op de kaart"><b id="hohl">nu</b></div></div>
       <div class="hor"><h3 id="hoth">STEDEN NU</h3><div id="horank"><p>Laden…</p></div></div>
@@ -1439,28 +1438,46 @@ const hoXY=(la,lo)=>{const n=2**HZ,x=(lo+180)/360*n,s=Math.log(Math.tan(Math.PI/
 let hoMode=localStorage.getItem('wa-holo-mode')||'auto',hoTiles='';
 // stand: auto = nachtglas overdag, stadslichten na zonsondergang; alleen de tegels van de gekozen stand worden geladen (geheugen telefoon)
 function hoEff(){if(hoMode!=='auto')return hoMode;try{return sunPos(52.2,5.3,new Date()).el<-3?'nt':'glas'}catch(e){return'glas'}}
-function hoBase(){const m=hoEff(),want=m==='nt'?'nt':'day',card=$('nederland');card.classList.remove('m-glas','m-sat','m-nt');card.classList.add('m-'+m);
+// glas-kleur vooraf in één canvas bakken (11 december): CSS-filters per tegel, mengmodus en SVG-filter op de 3D-kaart lieten de iPhone vastlopen bij inzoomen
+// zelfde uitkomst als grayscale(1) brightness(1.25) contrast(1.9) + blauwe laag met mix-blend-mode:color
+const GLUT=(()=>{const t=[34.15,84.05,125.2],L=c=>.3*c[0]+.59*c[1]+.11*c[2],o=new Uint8ClampedArray(768);
+  for(let v=0;v<256;v++){let g=Math.min(255,v*1.25);g=Math.max(0,Math.min(255,(g-127.5)*1.9+127.5));const d=g-L(t);let c=t.map(q=>q+d);const l=L(c),n=Math.min(...c),x=Math.max(...c);
+    if(n<0)c=c.map(q=>l+(q-l)*l/(l-n));if(x>255)c=c.map(q=>l+(q-l)*(255-l)/(x-l));o.set(c.map(Math.round),v*3)}return o})();
+function hoBake(tiles,W,H,sz,glas){return new Promise(res=>{const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');let left=tiles.length;
+  const fin=()=>{if(--left)return;if(glas){try{const d=x.getImageData(0,0,W,H),p=d.data;for(let i=0;i<p.length;i+=4){const g=Math.round(.2126*p[i]+.7152*p[i+1]+.0722*p[i+2])*3;p[i]=GLUT[g];p[i+1]=GLUT[g+1];p[i+2]=GLUT[g+2]}x.putImageData(d,0,0)}catch(e){}}res(cv)};
+  tiles.forEach(s=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{x.drawImage(im,s.x,s.y,sz,sz);fin()};im.onerror=fin;im.src=s.u})})}
+function hoBase(){const m=hoEff(),card=$('nederland');card.classList.remove('m-glas','m-sat','m-nt');card.classList.add('m-'+m);
   document.querySelectorAll('[data-hm]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hm===hoMode)));
-  if(hoTiles===want)return;hoTiles=want;let h='';
-  for(let j=0;j<HNY;j++)for(let i=0;i<HNX;i++){const x=HX+i,y=HY+j;h+=`<img class="ht" style="left:${i*256}px;top:${j*256}px" alt="" src="${want==='nt'?`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${HZ}/${y}/${x}.png`:`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${HZ}/${y}/${x}`}">`}
-  $('hobase').innerHTML=h}
+  if(hoTiles===m)return;hoTiles=m;const T=[];
+  for(let j=0;j<HNY;j++)for(let i=0;i<HNX;i++){const x=HX+i,y=HY+j;T.push({x:i*256,y:j*256,u:m==='nt'?`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${HZ}/${y}/${x}.png`:`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${HZ}/${y}/${x}`})}
+  hoBake(T,HNX*256,HNY*256,256,m==='glas').then(cv=>{if(hoTiles!==m)return;cv.style.cssText='left:0;top:0';$('hobase').replaceChildren(cv)});
+  if(HV.hit&&m!=='nt')hoHi(HV.hit)}
 // buien van nu (RainViewer levert tot zoom 7: tegels van 512 px, elk 2×2 kaarttegels)
 async function hoRain(){try{const d=await(await fetch('https://api.rainviewer.com/public/weather-maps.json')).json(),f=d.radar.past[d.radar.past.length-1].path;let g='';
   for(let y=41;y<=43;y++)for(let x=65;x<=66;x++)g+=`<img class="ht" style="left:${(x*2-HX)*256}px;top:${(y*2-HY)*256}px;width:512px;height:512px" alt="" src="${d.host}${f}/512/7/${x}/${y}/2/1_1.png">`;$('horain').innerHTML=g}catch(e){}}
-// wolken van nu: wolkenmasker van Meteosat (EUMETSAT, elke 15 min); filter #hclf maakt wolk wit en helder land/water doorzichtig
+// wolken van nu: wolkenmasker van Meteosat (EUMETSAT, elke 15 min); in een canvas wordt wolk wit en helder land/water doorzichtig
 let hoWolk=localStorage.getItem('wa-holo-wolk')!=='0';
-function hoCloud(){const im=$('hocloud'),b=$('hwolk');b.setAttribute('aria-pressed',String(hoWolk));im.hidden=!hoWolk;if(!hoWolk)return;
+function hoCloud(){const cv=$('hocloud'),b=$('hwolk');b.setAttribute('aria-pressed',String(hoWolk));cv.hidden=!hoWolk;if(!hoWolk)return;
   const n=2**HZ,m=40075016.686/n,o=20037508.343,x0=-o+HX*m,x1=x0+HNX*m,y1=o-HY*m,y0=y1-HNY*m;
   const u=`https://view.eumetsat.int/geoserver/ows?service=WMS&request=GetMap&version=1.3.0&layers=msg_fes:clm&styles=&format=image/png&transparent=true&crs=EPSG:3857&bbox=${x0.toFixed(0)},${y0.toFixed(0)},${x1.toFixed(0)},${y1.toFixed(0)}&width=256&height=320&_=${Math.floor(Date.now()/9e5)}`;
-  if(im.getAttribute('src')!==u)im.src=u}
+  if(cv.dataset.u===u)return;cv.dataset.u=u;const im=new Image();im.crossOrigin='anonymous';
+  im.onload=()=>{try{const x=cv.getContext('2d');x.clearRect(0,0,256,320);x.drawImage(im,0,0,256,320);const d=x.getImageData(0,0,256,320),p=d.data;
+    const W=256,H=320;let A=new Float32Array(W*H),B=new Float32Array(W*H);for(let i=0;i<W*H;i++)A[i]=p[i*4+3]?p[i*4]:0;
+    // zachte randen: 2× vervagen (horizontaal en verticaal, straal 2)
+    for(let k=0;k<4;k++){const hz=k%2===0;for(let y=0;y<H;y++)for(let x2=0;x2<W;x2++){let s=0,n=0;for(let o=-2;o<=2;o++){const xx=hz?x2+o:x2,yy=hz?y:y+o;if(xx<0||yy<0||xx>=W||yy>=H)continue;s+=A[yy*W+xx];n++}B[y*W+x2]=s/n}[A,B]=[B,A]}
+    for(let i=0;i<W*H;i++){p[i*4]=p[i*4+1]=p[i*4+2]=255;p[i*4+3]=A[i]}x.putImageData(d,0,0)}catch(e){}};im.src=u}
 $('hwolk').addEventListener('click',()=>{hoWolk=!hoWolk;try{localStorage.setItem('wa-holo-wolk',hoWolk?'1':'0')}catch(e){}hoCloud()});
 // beeld van de kaart: zoom z, verschuiving tx/ty (px in het gekantelde vlak), draaien rz en kantelen rx (rondvlucht en slepen)
 const HV={z:1,tx:0,ty:0,rz:-8,rx:52,f:'nl'};
 const hoK=()=>{const s=$('hostage'),w=s.clientWidth,h=s.clientHeight;return Math.min(w/980,h/760)};
 // bij inzoomen fijnere fototegels (zoom 9) rond het doel, dan mag de kaart verder vergroot worden zonder wazig te worden
 const hoCap=()=>HV.hi&&hoEff()!=='nt'?2.4:1.4;
-function hoHi(t){const H=$('hohi');if(!t){H.innerHTML='';HV.hi=false;return}const n=512,cx=Math.floor((t[1]+180)/360*n),sy=Math.log(Math.tan(Math.PI/4+t[0]*Math.PI/360)),cy=Math.floor((1-sy/Math.PI)/2*n);let h='';
-  for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++)h+=`<img class="ht" style="left:${(x-HX*2)*128}px;top:${(y-HY*2)*128}px" alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/9/${y}/${x}">`;H.innerHTML=h;HV.hi=true}
+function hoHi(t){const H=$('hohi');HV.hit=t;if(!t){H.replaceChildren();HV.hi=false;return}const n=512,cx=Math.floor((t[1]+180)/360*n),sy=Math.log(Math.tan(Math.PI/4+t[0]*Math.PI/360)),cy=Math.floor((1-sy/Math.PI)/2*n),T=[];HV.hi=true;
+  if(hoEff()==='nt')return;
+  // 7×7 tegels van zoom 9 in één canvas (1,5× scherper dan het vlak), als glas ook in glas-kleur
+  for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++)T.push({x:(x-cx+3)*192,y:(y-cy+3)*192,u:`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/9/${y}/${x}`});
+  const key=t.join()+hoEff();H.dataset.k=key;
+  hoBake(T,1344,1344,192,hoEff()==='glas').then(cv=>{if(H.dataset.k!==key)return;cv.style.cssText=`left:${(cx-3-HX*2)*128}px;top:${(cy-3-HY*2)*128}px;width:896px;height:896px`;H.replaceChildren(cv)})}
 function hoFit(){const P=$('hoplane'),k=hoK();if(!k)return;const kz=Math.min(k*HV.z,hoCap());
   P.style.setProperty('--s',`scale(${kz.toFixed(3)}) translate(calc(1% + ${HV.tx.toFixed(1)}px),calc(-6% + ${HV.ty.toFixed(1)}px))`);
   P.style.setProperty('--rz',HV.rz.toFixed(1)+'deg');P.style.setProperty('--rx',HV.rx.toFixed(1)+'deg');$('hostage').classList.toggle('zoomed',HV.z>1)}
