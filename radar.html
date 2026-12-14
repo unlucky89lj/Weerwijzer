@@ -547,6 +547,23 @@ function liLoop(){cancelAnimationFrame(liRaf);
     liX.globalCompositeOperation='source-over'};
   liRaf=requestAnimationFrame(draw)}
 function liBtn(){$('tLi').setAttribute('aria-pressed',opt.li);document.body.classList.toggle('noli',!opt.li);if(opt.li)liLoop();liClouds(true)}
+/* Wolkenplaatje over de kaart, bijgesneden op het zichtbare stuk (14 december). Een gewoon L.imageOverlay wordt per zoomstap 4x zo groot;
+   ingezoomd vraagt dat gigabytes en sluit de iPhone de pagina af. Hier is het vlak altijd hooguit 1,8x de kaart. */
+const CropOv=L.LayerGroup.extend({
+  initialize(url,bb,o){L.LayerGroup.prototype.initialize.call(this,[]);this.bb=L.latLngBounds(bb);this.o=o;this.im=new Image();this.im.onload=()=>this.crop();this.im.src=url},
+  onAdd(m){this.mp=m;L.LayerGroup.prototype.onAdd.call(this,m);m.on('move moveend',this.crop,this);this.crop()},
+  onRemove(m){m.off('move moveend',this.crop,this);this.mp=null;this.c=null;this.clearLayers();L.LayerGroup.prototype.onRemove.call(this,m)},
+  crop(ev){const m=this.mp,im=this.im;if(!m||!im.complete||!im.naturalWidth)return;
+    const z=m.getZoom(),o=this.c;if(ev&&ev.type==='move'&&o&&o.z!==z)return;   // tijdens een zoombeweging wachten tot hij klaar is
+    const pr=q=>L.CRS.EPSG3857.project(q),A=pr(this.bb.getNorthWest()),B=pr(this.bb.getSouthEast());
+    const clip=q=>{const a=pr(q.getNorthWest()),b=pr(q.getSouthEast());return{x0:Math.max(A.x,a.x),x1:Math.min(B.x,b.x),y0:Math.min(A.y,a.y),y1:Math.max(B.y,b.y)}};
+    const V=m.getBounds(),v=clip(V);if(o&&o.z===z&&o.x0<=v.x0&&o.x1>=v.x1&&o.y0>=v.y0&&o.y1<=v.y1)return;
+    const r=clip(V.pad(.4));this.clearLayers();this.c=null;if(r.x0>=r.x1||r.y1>=r.y0)return;
+    const kx=im.naturalWidth/(B.x-A.x),ky=im.naturalHeight/(A.y-B.y),sw=(r.x1-r.x0)*kx,sh=(r.y0-r.y1)*ky,f=Math.max(1,Math.min(8,640/Math.max(sw,sh)))*Math.min(1,1280/Math.max(sw,sh));
+    const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(sw*f));cv.height=Math.max(1,Math.round(sh*f));const x=cv.getContext('2d');x.imageSmoothingQuality='high';
+    x.drawImage(im,(r.x0-A.x)*kx,(A.y-r.y0)*ky,sw,sh,0,0,cv.width,cv.height);
+    const un=(X,Y)=>L.CRS.EPSG3857.unproject(L.point(X,Y));
+    this.c={...r,z};this.addLayer(L.imageOverlay(cv.toDataURL(),L.latLngBounds([un(r.x0,r.y1),un(r.x1,r.y0)]),this.o));cv.width=cv.height=0}});
 /* De onweerswolk zelf: koude wolkentoppen (EUMETSAT infrarood) alleen rond de inslagen, van dichtbij (zoom 5 en verder). */
 let liCl=null,liClL=null,liClTo=0;
 function liClouds(now){
@@ -570,7 +587,7 @@ function liClouds(now){
         E[i]=r;E[i+1]=g;E[i+2]=b;E[i+3]=a*Math.min(1,m*1.2)*(d[i+3]/255)*255}
       cl.c.getContext('2d').putImageData(o,0,0);
       cl.c.toBlob(bl=>{cl.c.width=cl.c.height=0;cl.px=null;if(!bl||liCl!==cl)return;off();cl.url=URL.createObjectURL(bl);
-        liClL=L.imageOverlay(cl.url,L.latLngBounds([s,w],[n,e]),{pane:'stc',interactive:false,opacity:.9}).addTo(map);
+        liClL=new CropOv(cl.url,L.latLngBounds([s,w],[n,e]),{pane:'stc',interactive:false,opacity:.9}).addTo(map);
         liClL.on('remove',()=>URL.revokeObjectURL(cl.url))})})
   },now?0:700)}
 map.on('moveend',()=>liClouds());
@@ -666,7 +683,7 @@ function stClouds(){
 
 function drawStorms(){
   stL.clearLayers();
-  if(opt.stv!==2)Object.values(CLD).forEach(cl=>{if(cl.url&&cl.mode===opt.stv)L.imageOverlay(cl.url,cl.bb,{pane:'stc',interactive:false,opacity:.95}).addTo(stL)});
+  if(opt.stv!==2)Object.values(CLD).forEach(cl=>{if(cl.url&&cl.mode===opt.stv)new CropOv(cl.url,cl.bb,{pane:'stc',interactive:false,opacity:.95}).addTo(stL)});
   STO.forEach(s=>{
     const zh=s.cur[0]<0,G=s.geo;
     if(G){const ref=s.cur[1],fix=r=>r.map(p=>[p[0],near(p[1],ref)]);

@@ -26,7 +26,7 @@
 .gm{height:440px;border-radius:10px;z-index:0}
 .gl{display:block;text-align:center;font:600 10px/1 Archivo,system-ui,sans-serif;color:#0b2128;text-shadow:0 0 2px #fff,0 0 2px #fff;white-space:nowrap;opacity:.9}
 .gm.far .gl{font-size:9px}
-.smooth{image-rendering:auto;filter:blur(2px)}
+.smooth{image-rendering:auto}
 .cl{text-align:center;color:#fff;font:600 12px/1.15 Archivo,system-ui,sans-serif;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 6px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none}
 .cl b{font-weight:600}.cl span{display:block}
 .scale{height:10px;border-radius:5px;margin-top:8px}
@@ -723,13 +723,13 @@ function zoomEarth(lat,lon){
   const el=document.getElementById('sat');if(!el||typeof L==='undefined')return;
   const sel=document.getElementById('satl');
   if(!satMap){
-    satMap=L.map(el,{zoomControl:true,attributionControl:true,worldCopyJump:true}).setView([lat,lon],6);
+    satMap=L.map(el,{zoomControl:true,attributionControl:true,worldCopyJump:true,maxZoom:10}).setView([lat,lon],6);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:10,attribution:'Beeld &copy; Esri'}).addTo(satMap);
     try{sel.value=localStorage.getItem('wa-sat2')||'rain'}catch(e){}
     let ir=null,frames=[],rl=[],cur=-1,timer=null,host='';
     const tt=document.getElementById('satt'),pb=document.getElementById('satp');
     const fmt=t=>new Date(t*1000).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
-    const show=i=>{if(!rl.length)return;rl.forEach((l,k)=>l.setOpacity(k===i?.85:0));cur=i;tt.textContent='Buien '+fmt(frames[i].time)};
+    const show=i=>{if(!rl.length)return;rl.forEach((l,k)=>{l.setOpacity(k===i?.85:0);const c=l.getContainer&&l.getContainer();if(c)c.style.visibility=k===i?'':'hidden'});cur=i;tt.textContent='Buien '+fmt(frames[i].time)};
     const loadRain=async()=>{try{const d=await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json();host=d.host;
         frames=(d.radar&&d.radar.past||[]).slice(-12);rl.forEach(l=>satMap.removeLayer(l));
         rl=frames.map(f=>{const l=L.tileLayer(`${host}${f.path}/512/{z}/{x}/{y}/2/1_1.png`,{opacity:0,tileSize:512,zoomOffset:-1,maxNativeZoom:8,maxZoom:12,keepBuffer:1,attribution:'Buien &copy; RainViewer',zIndex:5});l.on('tileerror',e=>{const t=e.tile,n=+(t.dataset.r||0);if(n<4)setTimeout(()=>{t.dataset.r=n+1;t.src=t.src.split('?')[0]+'?r='+(n+1)},2000*(n+1)+Math.random()*1500)});return l});
@@ -991,7 +991,7 @@ function gInit(){
   if(GM.length)return;
   ['v1','v2'].forEach((id,i)=>{$(id).innerHTML=Object.entries(VARS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$(id).value=st[id]||(i?'apparent_temperature':'temperature_2m')});
   [1,2].forEach(i=>{const m=L.map('gm'+i,{minZoom:5,maxBoundsViscosity:1});base(m);GM.push({m,lay:L.layerGroup().addTo(m)})});
-  GM.forEach(g=>g.m.on('zoomend',()=>gDraw()));
+  GM.forEach((g,i)=>{g.m.on('zoomend',()=>gDraw());g.m.on('move moveend',ev=>{if(ev.type==='move'&&g.sh&&g.sh.z!==g.m.getZoom())return;gShade(g,i)})});
   let dt=null;GM[0].m.on('moveend',()=>{clearTimeout(dt);dt=setTimeout(detailLoad,700)});
   let sy=false;GM.forEach((g,i)=>g.m.on('move',()=>{if(sy)return;sy=true;GM[1-i].m.setView(g.m.getCenter(),g.m.getZoom(),{animate:false});sy=false}));
   ['v1','v2'].forEach(id=>$(id).addEventListener('change',()=>{st[id]=$(id).value;save();gDraw()}));
@@ -1031,17 +1031,30 @@ async function gLoad(){
     $('gsrc').textContent='ECMWF-model, net als Windy · kan afwijken van "Nu in" · '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
   }catch(e){$('gsrc').textContent='Kaartdata kon niet geladen worden'}
 }
+// Kleurvlak alleen voor het zichtbare stuk van de kaart (14 december). Een enkel plaatje over het hele rooster werd per zoomstap 4x zo groot
+// (na 3 stappen ruim 2 GB per kaart) en liet de iPhone vastlopen. Nu blijft het vlak altijd hooguit 1,7x de kaart breed en hoog.
+function gShade(g,i){
+  if(!GRID)return;const k=$('v'+(i+1)).value,stops=VARS[k][2],N=GRID.N,z=g.m.getZoom(),b=g.m.getBounds();
+  const clip=q=>({s:Math.max(GRID.lat0,q.getSouth()),n:Math.min(GRID.lat0+GRID.SLA,q.getNorth()),w:Math.max(GRID.lon0,q.getWest()),e:Math.min(GRID.lon0+GRID.SLO,q.getEast())});
+  const v=clip(b),o=g.sh;
+  if(o&&o.grid===GRID&&o.k===k&&o.z===z&&g.lay.hasLayer(o.l)&&o.s<=v.s&&o.n>=v.n&&o.w<=v.w&&o.e>=v.e)return;
+  if(o)g.lay.removeLayer(o.l);g.sh=null;
+  const a=clip(b.pad(.35));if(a.s>=a.n||a.w>=a.e)return;
+  const P=GRID.pts.map(p=>p.c[k]??0),C=stops.map(s=>[s[0],hx(s[1])]),W=160,H=160,cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),img=cx.createImageData(W,H);
+  const my=la=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360)),y0=my(a.n),y1=my(a.s);   // rijen in kaartprojectie, zodat kleur en plaats kloppen
+  for(let y=0;y<H;y++){const la=(Math.atan(Math.exp(y0+(y1-y0)*(y+.5)/H))-Math.PI/4)*360/Math.PI,fr=Math.max(0,Math.min(N-1,(la-GRID.lat0)/GRID.dla)),r0=Math.min(N-2,Math.floor(fr)),tr=fr-r0;
+    for(let x=0;x<W;x++){const fc=Math.max(0,Math.min(N-1,(a.w+(a.e-a.w)*(x+.5)/W-GRID.lon0)/GRID.dlo)),c0=Math.min(N-2,Math.floor(fc)),tc=fc-c0,q=r0*N+c0;
+      const t=(P[q]*(1-tc)+P[q+1]*tc)*(1-tr)+(P[q+N]*(1-tc)+P[q+N+1]*tc)*tr;
+      let j=1;while(j<C.length-1&&t>C[j][0])j++;const A=C[j-1],B=C[j],f=Math.max(0,Math.min(1,(t-A[0])/(B[0]-A[0]))),p=(y*W+x)*4;
+      for(let m=0;m<3;m++)img.data[p+m]=A[1][m]+(B[1][m]-A[1][m])*f;img.data[p+3]=255}}
+  cx.putImageData(img,0,0);
+  g.sh={...a,k,z,grid:GRID,l:L.imageOverlay(cv.toDataURL(),[[a.s,a.w],[a.n,a.e]],{opacity:.78,interactive:false,className:'smooth'}).addTo(g.lay)};
+}
 function gDraw(){
   if(!GRID)return;
   GM.forEach((g,i)=>{const k=$('v'+(i+1)).value,[n,u,stops,dec]=VARS[k];g.lay.clearLayers();
     const N=GRID.N,val=(r,c)=>{const v=GRID.pts[r*N+c]?.c[k];return v==null?0:v};
-    // vloeiend kleurvlak: bilineair geinterpoleerd raster als afbeelding over de kaart
-    const cv=document.createElement('canvas'),W=160,H=160;cv.width=W;cv.height=H;const cx=cv.getContext('2d'),img=cx.createImageData(W,H);
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const fr=(1-y/(H-1))*(N-1),fc=x/(W-1)*(N-1),r0=Math.min(N-2,Math.floor(fr)),c0=Math.min(N-2,Math.floor(fc)),tr=fr-r0,tc=fc-c0;
-      const v=val(r0,c0)*(1-tr)*(1-tc)+val(r0,c0+1)*(1-tr)*tc+val(r0+1,c0)*tr*(1-tc)+val(r0+1,c0+1)*tr*tc;
-      const m=colr(stops,v).match(/\d+/g)||[],h=colr(stops,v),rgb=h[0]==='#'?hx(h):m.map(Number),o=(y*W+x)*4;img.data[o]=rgb[0];img.data[o+1]=rgb[1];img.data[o+2]=rgb[2];img.data[o+3]=255}
-    cx.putImageData(img,0,0);
-    L.imageOverlay(cv.toDataURL(),[[GRID.lat0,GRID.lon0],[GRID.lat0+GRID.SLA,GRID.lon0+GRID.SLO]],{opacity:.78,interactive:false,className:'smooth'}).addTo(g.lay);
+    gShade(g,i);
     // plaatsnamen met waarde, zoals bij Windy
     const at=(la,lo)=>{const fr=(la-GRID.lat0)/GRID.dla,fc=(lo-GRID.lon0)/GRID.dlo;if(fr<0||fc<0||fr>N-1||fc>N-1)return null;const r0=Math.min(N-2,Math.floor(fr)),c0=Math.min(N-2,Math.floor(fc)),tr=fr-r0,tc=fc-c0;
       return val(r0,c0)*(1-tr)*(1-tc)+val(r0,c0+1)*(1-tr)*tc+val(r0+1,c0)*tr*(1-tc)+val(r0+1,c0+1)*tr*tc};
