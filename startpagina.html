@@ -429,6 +429,11 @@ let spFilter='Alles';
 const WERK={name:'Werk',tiles:[
   t('Outlook','https://outlook.office.com','#0078d4','O'),t('Teams','https://teams.microsoft.com','#5059c9','T'),t('SharePoint','https://www.microsoft365.com/launch/sharepoint','#038387','S'),
   t('OneDrive','https://www.microsoft365.com/launch/onedrive','#0364b8','OD'),t('Excel online','https://www.microsoft365.com/launch/excel','#107c41','X')]};
+/* pagina 'Dashboards': al je eigen pagina's en dashboards bij elkaar */
+const DASH={name:'Dashboards',tiles:[
+  t('Claude-gesprek','https://claude.ai/share/3582a87c-82a6-45be-87fb-96264bac7695','#d97757','C'),t('Huizen Utrecht–Brabant','https://claude.ai/artifact/YYd3VP3fAhiCHEp7zDDYDt','#10a37f','Huis'),
+  t('Zon in de tuin','https://claude.ai/artifact/9qX3GvnbJ4Mpi4f4zagcD4','#f5b400','Zon'),t('Weerwijzer','https://unlucky89lj.github.io/Weerwijzer/','#1a73e8','Weer'),
+  t('Radar','https://unlucky89lj.github.io/Weerwijzer/radar.html','#0b5fa5','Rad'),t('F1 Live Tracker','https://unlucky89lj.github.io/f1/','#e10600','F1')]};
 const DEFAULT=[
  {name:'Mijn pagina',tiles:[spWidget(),camWidget(),f1Widget(),
   t('Google','https://www.google.com','#ffffff','G'),t('Gmail','https://mail.google.com','#ea4335','M'),t('Outlook','https://outlook.live.com','#0078d4','O'),
@@ -444,7 +449,8 @@ const DEFAULT=[
   t('SLAM!','https://www.slam.nl','#2b2b2b','SLAM'),t('BNR','https://www.bnr.nl','#f5b400','BNR'),t('Nederland.FM','https://www.nederland.fm','#4a4a4a','FM'),
   t('Tomorrowland','https://www.tomorrowland.com','#3a1f5c','TML')]},
  {name:'Thuisnetwerk',tiles:[
-  t('UniFi','https://unifi.ui.com','#00a3e0','UI'),t('Plex','https://app.plex.tv','#e5a00d','Plex'),t('Surfshark','https://my.surfshark.com','#178a9e','SS')]}
+  t('UniFi','https://unifi.ui.com','#00a3e0','UI'),t('Plex','https://app.plex.tv','#e5a00d','Plex'),t('Surfshark','https://my.surfshark.com','#178a9e','SS')]},
+ DASH
 ];
 const KEY='mijnstart.v1';
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -460,6 +466,8 @@ try{cur=Math.min(+localStorage.getItem(KEY+'.tab')||0,pages.length-1);theme=loca
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pages));localStorage.setItem(KEY+'.tab',cur);localStorage.setItem(KEY+'.theme',theme)}catch(e){}};
 /* nieuwe pagina 'Werk' eenmalig toevoegen aan bestaande pagina's (verwijder je hem, dan blijft hij weg) */
 try{if(!localStorage.getItem(KEY+'.werk')){if(!pages.some(p=>p.name===WERK.name)){pages.splice(1,0,clone(WERK));if(cur>=1)cur++}localStorage.setItem(KEY+'.werk','1');save()}}catch(e){}
+/* nieuwe pagina 'Dashboards' eenmalig achteraan toevoegen (verwijder je hem, dan blijft hij weg) */
+try{if(!localStorage.getItem(KEY+'.dash')){if(!pages.some(p=>p.name===DASH.name))pages.push(clone(DASH));localStorage.setItem(KEY+'.dash','1');save()}}catch(e){}
 /* surfcam-blok eenmalig op de eerste pagina zetten, direct na het Spotify-blok */
 try{if(!localStorage.getItem(KEY+'.cam')){if(!pages.some(p=>p.tiles.some(x=>x.type==='cam'))){const tl=pages[0].tiles;tl.splice(tl[0]&&tl[0].type==='spotify'?1:0,0,camWidget())}localStorage.setItem(KEY+'.cam','1');save()}}catch(e){}
 /* F1-blok eenmalig op de eerste pagina zetten, na de surfcam */
